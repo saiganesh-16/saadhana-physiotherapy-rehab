@@ -1,0 +1,21 @@
+﻿# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build outputs
+dist/
+**/dist/
+.vite/
+coverage/
+
+# Private patient report uploads
+backend/uploads/
+
+# Database backup files
+*.dump
+*.backup

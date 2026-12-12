@@ -38,6 +38,7 @@ export type StaffMinAggregateOutputType = {
   id: string | null
   staffNumber: string | null
   name: string | null
+  designation: string | null
   age: number | null
   gender: string | null
   experience: string | null
@@ -52,6 +53,7 @@ export type StaffMaxAggregateOutputType = {
   id: string | null
   staffNumber: string | null
   name: string | null
+  designation: string | null
   age: number | null
   gender: string | null
   experience: string | null
@@ -66,6 +68,7 @@ export type StaffCountAggregateOutputType = {
   id: number
   staffNumber: number
   name: number
+  designation: number
   age: number
   gender: number
   experience: number
@@ -90,6 +93,7 @@ export type StaffMinAggregateInputType = {
   id?: true
   staffNumber?: true
   name?: true
+  designation?: true
   age?: true
   gender?: true
   experience?: true
@@ -104,6 +108,7 @@ export type StaffMaxAggregateInputType = {
   id?: true
   staffNumber?: true
   name?: true
+  designation?: true
   age?: true
   gender?: true
   experience?: true
@@ -118,6 +123,7 @@ export type StaffCountAggregateInputType = {
   id?: true
   staffNumber?: true
   name?: true
+  designation?: true
   age?: true
   gender?: true
   experience?: true
@@ -219,6 +225,7 @@ export type StaffGroupByOutputType = {
   id: string
   staffNumber: string
   name: string
+  designation: string | null
   age: number | null
   gender: string | null
   experience: string | null
@@ -256,6 +263,7 @@ export type StaffWhereInput = {
   id?: Prisma.StringFilter<"Staff"> | string
   staffNumber?: Prisma.StringFilter<"Staff"> | string
   name?: Prisma.StringFilter<"Staff"> | string
+  designation?: Prisma.StringNullableFilter<"Staff"> | string | null
   age?: Prisma.IntNullableFilter<"Staff"> | number | null
   gender?: Prisma.StringNullableFilter<"Staff"> | string | null
   experience?: Prisma.StringNullableFilter<"Staff"> | string | null
@@ -266,12 +274,16 @@ export type StaffWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"Staff"> | Date | string
   branch?: Prisma.XOR<Prisma.BranchScalarRelationFilter, Prisma.BranchWhereInput>
   user?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
+  assignments?: Prisma.StaffBranchAssignmentListRelationFilter
+  attendances?: Prisma.StaffAttendanceListRelationFilter
+  auditLogs?: Prisma.AttendanceAuditLogListRelationFilter
 }
 
 export type StaffOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   staffNumber?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  designation?: Prisma.SortOrderInput | Prisma.SortOrder
   age?: Prisma.SortOrderInput | Prisma.SortOrder
   gender?: Prisma.SortOrderInput | Prisma.SortOrder
   experience?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -282,6 +294,9 @@ export type StaffOrderByWithRelationInput = {
   updatedAt?: Prisma.SortOrder
   branch?: Prisma.BranchOrderByWithRelationInput
   user?: Prisma.UserOrderByWithRelationInput
+  assignments?: Prisma.StaffBranchAssignmentOrderByRelationAggregateInput
+  attendances?: Prisma.StaffAttendanceOrderByRelationAggregateInput
+  auditLogs?: Prisma.AttendanceAuditLogOrderByRelationAggregateInput
 }
 
 export type StaffWhereUniqueInput = Prisma.AtLeast<{
@@ -291,6 +306,7 @@ export type StaffWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.StaffWhereInput[]
   NOT?: Prisma.StaffWhereInput | Prisma.StaffWhereInput[]
   name?: Prisma.StringFilter<"Staff"> | string
+  designation?: Prisma.StringNullableFilter<"Staff"> | string | null
   age?: Prisma.IntNullableFilter<"Staff"> | number | null
   gender?: Prisma.StringNullableFilter<"Staff"> | string | null
   experience?: Prisma.StringNullableFilter<"Staff"> | string | null
@@ -301,12 +317,16 @@ export type StaffWhereUniqueInput = Prisma.AtLeast<{
   updatedAt?: Prisma.DateTimeFilter<"Staff"> | Date | string
   branch?: Prisma.XOR<Prisma.BranchScalarRelationFilter, Prisma.BranchWhereInput>
   user?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
+  assignments?: Prisma.StaffBranchAssignmentListRelationFilter
+  attendances?: Prisma.StaffAttendanceListRelationFilter
+  auditLogs?: Prisma.AttendanceAuditLogListRelationFilter
 }, "id" | "staffNumber">
 
 export type StaffOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   staffNumber?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  designation?: Prisma.SortOrderInput | Prisma.SortOrder
   age?: Prisma.SortOrderInput | Prisma.SortOrder
   gender?: Prisma.SortOrderInput | Prisma.SortOrder
   experience?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -329,6 +349,7 @@ export type StaffScalarWhereWithAggregatesInput = {
   id?: Prisma.StringWithAggregatesFilter<"Staff"> | string
   staffNumber?: Prisma.StringWithAggregatesFilter<"Staff"> | string
   name?: Prisma.StringWithAggregatesFilter<"Staff"> | string
+  designation?: Prisma.StringNullableWithAggregatesFilter<"Staff"> | string | null
   age?: Prisma.IntNullableWithAggregatesFilter<"Staff"> | number | null
   gender?: Prisma.StringNullableWithAggregatesFilter<"Staff"> | string | null
   experience?: Prisma.StringNullableWithAggregatesFilter<"Staff"> | string | null
@@ -343,6 +364,7 @@ export type StaffCreateInput = {
   id?: string
   staffNumber: string
   name: string
+  designation?: string | null
   age?: number | null
   gender?: string | null
   experience?: string | null
@@ -352,12 +374,16 @@ export type StaffCreateInput = {
   updatedAt?: Date | string
   branch: Prisma.BranchCreateNestedOneWithoutStaffInput
   user?: Prisma.UserCreateNestedOneWithoutStaffInput
+  assignments?: Prisma.StaffBranchAssignmentCreateNestedManyWithoutStaffInput
+  attendances?: Prisma.StaffAttendanceCreateNestedManyWithoutStaffInput
+  auditLogs?: Prisma.AttendanceAuditLogCreateNestedManyWithoutStaffInput
 }
 
 export type StaffUncheckedCreateInput = {
   id?: string
   staffNumber: string
   name: string
+  designation?: string | null
   age?: number | null
   gender?: string | null
   experience?: string | null
@@ -367,12 +393,16 @@ export type StaffUncheckedCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   user?: Prisma.UserUncheckedCreateNestedOneWithoutStaffInput
+  assignments?: Prisma.StaffBranchAssignmentUncheckedCreateNestedManyWithoutStaffInput
+  attendances?: Prisma.StaffAttendanceUncheckedCreateNestedManyWithoutStaffInput
+  auditLogs?: Prisma.AttendanceAuditLogUncheckedCreateNestedManyWithoutStaffInput
 }
 
 export type StaffUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   staffNumber?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  designation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   age?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   gender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   experience?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -382,12 +412,16 @@ export type StaffUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   branch?: Prisma.BranchUpdateOneRequiredWithoutStaffNestedInput
   user?: Prisma.UserUpdateOneWithoutStaffNestedInput
+  assignments?: Prisma.StaffBranchAssignmentUpdateManyWithoutStaffNestedInput
+  attendances?: Prisma.StaffAttendanceUpdateManyWithoutStaffNestedInput
+  auditLogs?: Prisma.AttendanceAuditLogUpdateManyWithoutStaffNestedInput
 }
 
 export type StaffUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   staffNumber?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  designation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   age?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   gender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   experience?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -397,12 +431,16 @@ export type StaffUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUncheckedUpdateOneWithoutStaffNestedInput
+  assignments?: Prisma.StaffBranchAssignmentUncheckedUpdateManyWithoutStaffNestedInput
+  attendances?: Prisma.StaffAttendanceUncheckedUpdateManyWithoutStaffNestedInput
+  auditLogs?: Prisma.AttendanceAuditLogUncheckedUpdateManyWithoutStaffNestedInput
 }
 
 export type StaffCreateManyInput = {
   id?: string
   staffNumber: string
   name: string
+  designation?: string | null
   age?: number | null
   gender?: string | null
   experience?: string | null
@@ -417,6 +455,7 @@ export type StaffUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   staffNumber?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  designation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   age?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   gender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   experience?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -430,6 +469,7 @@ export type StaffUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   staffNumber?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  designation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   age?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   gender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   experience?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -459,6 +499,7 @@ export type StaffCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   staffNumber?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  designation?: Prisma.SortOrder
   age?: Prisma.SortOrder
   gender?: Prisma.SortOrder
   experience?: Prisma.SortOrder
@@ -477,6 +518,7 @@ export type StaffMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   staffNumber?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  designation?: Prisma.SortOrder
   age?: Prisma.SortOrder
   gender?: Prisma.SortOrder
   experience?: Prisma.SortOrder
@@ -491,6 +533,7 @@ export type StaffMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   staffNumber?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  designation?: Prisma.SortOrder
   age?: Prisma.SortOrder
   gender?: Prisma.SortOrder
   experience?: Prisma.SortOrder
@@ -503,6 +546,11 @@ export type StaffMinOrderByAggregateInput = {
 
 export type StaffSumOrderByAggregateInput = {
   age?: Prisma.SortOrder
+}
+
+export type StaffScalarRelationFilter = {
+  is?: Prisma.StaffWhereInput
+  isNot?: Prisma.StaffWhereInput
 }
 
 export type StaffCreateNestedManyWithoutBranchInput = {
@@ -571,10 +619,53 @@ export type NullableIntFieldUpdateOperationsInput = {
   divide?: number
 }
 
+export type StaffCreateNestedOneWithoutAssignmentsInput = {
+  create?: Prisma.XOR<Prisma.StaffCreateWithoutAssignmentsInput, Prisma.StaffUncheckedCreateWithoutAssignmentsInput>
+  connectOrCreate?: Prisma.StaffCreateOrConnectWithoutAssignmentsInput
+  connect?: Prisma.StaffWhereUniqueInput
+}
+
+export type StaffUpdateOneRequiredWithoutAssignmentsNestedInput = {
+  create?: Prisma.XOR<Prisma.StaffCreateWithoutAssignmentsInput, Prisma.StaffUncheckedCreateWithoutAssignmentsInput>
+  connectOrCreate?: Prisma.StaffCreateOrConnectWithoutAssignmentsInput
+  upsert?: Prisma.StaffUpsertWithoutAssignmentsInput
+  connect?: Prisma.StaffWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.StaffUpdateToOneWithWhereWithoutAssignmentsInput, Prisma.StaffUpdateWithoutAssignmentsInput>, Prisma.StaffUncheckedUpdateWithoutAssignmentsInput>
+}
+
+export type StaffCreateNestedOneWithoutAttendancesInput = {
+  create?: Prisma.XOR<Prisma.StaffCreateWithoutAttendancesInput, Prisma.StaffUncheckedCreateWithoutAttendancesInput>
+  connectOrCreate?: Prisma.StaffCreateOrConnectWithoutAttendancesInput
+  connect?: Prisma.StaffWhereUniqueInput
+}
+
+export type StaffUpdateOneRequiredWithoutAttendancesNestedInput = {
+  create?: Prisma.XOR<Prisma.StaffCreateWithoutAttendancesInput, Prisma.StaffUncheckedCreateWithoutAttendancesInput>
+  connectOrCreate?: Prisma.StaffCreateOrConnectWithoutAttendancesInput
+  upsert?: Prisma.StaffUpsertWithoutAttendancesInput
+  connect?: Prisma.StaffWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.StaffUpdateToOneWithWhereWithoutAttendancesInput, Prisma.StaffUpdateWithoutAttendancesInput>, Prisma.StaffUncheckedUpdateWithoutAttendancesInput>
+}
+
+export type StaffCreateNestedOneWithoutAuditLogsInput = {
+  create?: Prisma.XOR<Prisma.StaffCreateWithoutAuditLogsInput, Prisma.StaffUncheckedCreateWithoutAuditLogsInput>
+  connectOrCreate?: Prisma.StaffCreateOrConnectWithoutAuditLogsInput
+  connect?: Prisma.StaffWhereUniqueInput
+}
+
+export type StaffUpdateOneRequiredWithoutAuditLogsNestedInput = {
+  create?: Prisma.XOR<Prisma.StaffCreateWithoutAuditLogsInput, Prisma.StaffUncheckedCreateWithoutAuditLogsInput>
+  connectOrCreate?: Prisma.StaffCreateOrConnectWithoutAuditLogsInput
+  upsert?: Prisma.StaffUpsertWithoutAuditLogsInput
+  connect?: Prisma.StaffWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.StaffUpdateToOneWithWhereWithoutAuditLogsInput, Prisma.StaffUpdateWithoutAuditLogsInput>, Prisma.StaffUncheckedUpdateWithoutAuditLogsInput>
+}
+
 export type StaffCreateWithoutBranchInput = {
   id?: string
   staffNumber: string
   name: string
+  designation?: string | null
   age?: number | null
   gender?: string | null
   experience?: string | null
@@ -583,12 +674,16 @@ export type StaffCreateWithoutBranchInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   user?: Prisma.UserCreateNestedOneWithoutStaffInput
+  assignments?: Prisma.StaffBranchAssignmentCreateNestedManyWithoutStaffInput
+  attendances?: Prisma.StaffAttendanceCreateNestedManyWithoutStaffInput
+  auditLogs?: Prisma.AttendanceAuditLogCreateNestedManyWithoutStaffInput
 }
 
 export type StaffUncheckedCreateWithoutBranchInput = {
   id?: string
   staffNumber: string
   name: string
+  designation?: string | null
   age?: number | null
   gender?: string | null
   experience?: string | null
@@ -597,6 +692,9 @@ export type StaffUncheckedCreateWithoutBranchInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   user?: Prisma.UserUncheckedCreateNestedOneWithoutStaffInput
+  assignments?: Prisma.StaffBranchAssignmentUncheckedCreateNestedManyWithoutStaffInput
+  attendances?: Prisma.StaffAttendanceUncheckedCreateNestedManyWithoutStaffInput
+  auditLogs?: Prisma.AttendanceAuditLogUncheckedCreateNestedManyWithoutStaffInput
 }
 
 export type StaffCreateOrConnectWithoutBranchInput = {
@@ -632,6 +730,7 @@ export type StaffScalarWhereInput = {
   id?: Prisma.StringFilter<"Staff"> | string
   staffNumber?: Prisma.StringFilter<"Staff"> | string
   name?: Prisma.StringFilter<"Staff"> | string
+  designation?: Prisma.StringNullableFilter<"Staff"> | string | null
   age?: Prisma.IntNullableFilter<"Staff"> | number | null
   gender?: Prisma.StringNullableFilter<"Staff"> | string | null
   experience?: Prisma.StringNullableFilter<"Staff"> | string | null
@@ -646,6 +745,7 @@ export type StaffCreateWithoutUserInput = {
   id?: string
   staffNumber: string
   name: string
+  designation?: string | null
   age?: number | null
   gender?: string | null
   experience?: string | null
@@ -654,12 +754,16 @@ export type StaffCreateWithoutUserInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   branch: Prisma.BranchCreateNestedOneWithoutStaffInput
+  assignments?: Prisma.StaffBranchAssignmentCreateNestedManyWithoutStaffInput
+  attendances?: Prisma.StaffAttendanceCreateNestedManyWithoutStaffInput
+  auditLogs?: Prisma.AttendanceAuditLogCreateNestedManyWithoutStaffInput
 }
 
 export type StaffUncheckedCreateWithoutUserInput = {
   id?: string
   staffNumber: string
   name: string
+  designation?: string | null
   age?: number | null
   gender?: string | null
   experience?: string | null
@@ -668,6 +772,9 @@ export type StaffUncheckedCreateWithoutUserInput = {
   branchId: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  assignments?: Prisma.StaffBranchAssignmentUncheckedCreateNestedManyWithoutStaffInput
+  attendances?: Prisma.StaffAttendanceUncheckedCreateNestedManyWithoutStaffInput
+  auditLogs?: Prisma.AttendanceAuditLogUncheckedCreateNestedManyWithoutStaffInput
 }
 
 export type StaffCreateOrConnectWithoutUserInput = {
@@ -690,6 +797,7 @@ export type StaffUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   staffNumber?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  designation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   age?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   gender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   experience?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -698,12 +806,16 @@ export type StaffUpdateWithoutUserInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   branch?: Prisma.BranchUpdateOneRequiredWithoutStaffNestedInput
+  assignments?: Prisma.StaffBranchAssignmentUpdateManyWithoutStaffNestedInput
+  attendances?: Prisma.StaffAttendanceUpdateManyWithoutStaffNestedInput
+  auditLogs?: Prisma.AttendanceAuditLogUpdateManyWithoutStaffNestedInput
 }
 
 export type StaffUncheckedUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   staffNumber?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  designation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   age?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   gender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   experience?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -712,12 +824,280 @@ export type StaffUncheckedUpdateWithoutUserInput = {
   branchId?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  assignments?: Prisma.StaffBranchAssignmentUncheckedUpdateManyWithoutStaffNestedInput
+  attendances?: Prisma.StaffAttendanceUncheckedUpdateManyWithoutStaffNestedInput
+  auditLogs?: Prisma.AttendanceAuditLogUncheckedUpdateManyWithoutStaffNestedInput
+}
+
+export type StaffCreateWithoutAssignmentsInput = {
+  id?: string
+  staffNumber: string
+  name: string
+  designation?: string | null
+  age?: number | null
+  gender?: string | null
+  experience?: string | null
+  phone?: string | null
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  branch: Prisma.BranchCreateNestedOneWithoutStaffInput
+  user?: Prisma.UserCreateNestedOneWithoutStaffInput
+  attendances?: Prisma.StaffAttendanceCreateNestedManyWithoutStaffInput
+  auditLogs?: Prisma.AttendanceAuditLogCreateNestedManyWithoutStaffInput
+}
+
+export type StaffUncheckedCreateWithoutAssignmentsInput = {
+  id?: string
+  staffNumber: string
+  name: string
+  designation?: string | null
+  age?: number | null
+  gender?: string | null
+  experience?: string | null
+  phone?: string | null
+  isActive?: boolean
+  branchId: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user?: Prisma.UserUncheckedCreateNestedOneWithoutStaffInput
+  attendances?: Prisma.StaffAttendanceUncheckedCreateNestedManyWithoutStaffInput
+  auditLogs?: Prisma.AttendanceAuditLogUncheckedCreateNestedManyWithoutStaffInput
+}
+
+export type StaffCreateOrConnectWithoutAssignmentsInput = {
+  where: Prisma.StaffWhereUniqueInput
+  create: Prisma.XOR<Prisma.StaffCreateWithoutAssignmentsInput, Prisma.StaffUncheckedCreateWithoutAssignmentsInput>
+}
+
+export type StaffUpsertWithoutAssignmentsInput = {
+  update: Prisma.XOR<Prisma.StaffUpdateWithoutAssignmentsInput, Prisma.StaffUncheckedUpdateWithoutAssignmentsInput>
+  create: Prisma.XOR<Prisma.StaffCreateWithoutAssignmentsInput, Prisma.StaffUncheckedCreateWithoutAssignmentsInput>
+  where?: Prisma.StaffWhereInput
+}
+
+export type StaffUpdateToOneWithWhereWithoutAssignmentsInput = {
+  where?: Prisma.StaffWhereInput
+  data: Prisma.XOR<Prisma.StaffUpdateWithoutAssignmentsInput, Prisma.StaffUncheckedUpdateWithoutAssignmentsInput>
+}
+
+export type StaffUpdateWithoutAssignmentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  staffNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  designation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  age?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  experience?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  branch?: Prisma.BranchUpdateOneRequiredWithoutStaffNestedInput
+  user?: Prisma.UserUpdateOneWithoutStaffNestedInput
+  attendances?: Prisma.StaffAttendanceUpdateManyWithoutStaffNestedInput
+  auditLogs?: Prisma.AttendanceAuditLogUpdateManyWithoutStaffNestedInput
+}
+
+export type StaffUncheckedUpdateWithoutAssignmentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  staffNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  designation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  age?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  experience?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  branchId?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUncheckedUpdateOneWithoutStaffNestedInput
+  attendances?: Prisma.StaffAttendanceUncheckedUpdateManyWithoutStaffNestedInput
+  auditLogs?: Prisma.AttendanceAuditLogUncheckedUpdateManyWithoutStaffNestedInput
+}
+
+export type StaffCreateWithoutAttendancesInput = {
+  id?: string
+  staffNumber: string
+  name: string
+  designation?: string | null
+  age?: number | null
+  gender?: string | null
+  experience?: string | null
+  phone?: string | null
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  branch: Prisma.BranchCreateNestedOneWithoutStaffInput
+  user?: Prisma.UserCreateNestedOneWithoutStaffInput
+  assignments?: Prisma.StaffBranchAssignmentCreateNestedManyWithoutStaffInput
+  auditLogs?: Prisma.AttendanceAuditLogCreateNestedManyWithoutStaffInput
+}
+
+export type StaffUncheckedCreateWithoutAttendancesInput = {
+  id?: string
+  staffNumber: string
+  name: string
+  designation?: string | null
+  age?: number | null
+  gender?: string | null
+  experience?: string | null
+  phone?: string | null
+  isActive?: boolean
+  branchId: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user?: Prisma.UserUncheckedCreateNestedOneWithoutStaffInput
+  assignments?: Prisma.StaffBranchAssignmentUncheckedCreateNestedManyWithoutStaffInput
+  auditLogs?: Prisma.AttendanceAuditLogUncheckedCreateNestedManyWithoutStaffInput
+}
+
+export type StaffCreateOrConnectWithoutAttendancesInput = {
+  where: Prisma.StaffWhereUniqueInput
+  create: Prisma.XOR<Prisma.StaffCreateWithoutAttendancesInput, Prisma.StaffUncheckedCreateWithoutAttendancesInput>
+}
+
+export type StaffUpsertWithoutAttendancesInput = {
+  update: Prisma.XOR<Prisma.StaffUpdateWithoutAttendancesInput, Prisma.StaffUncheckedUpdateWithoutAttendancesInput>
+  create: Prisma.XOR<Prisma.StaffCreateWithoutAttendancesInput, Prisma.StaffUncheckedCreateWithoutAttendancesInput>
+  where?: Prisma.StaffWhereInput
+}
+
+export type StaffUpdateToOneWithWhereWithoutAttendancesInput = {
+  where?: Prisma.StaffWhereInput
+  data: Prisma.XOR<Prisma.StaffUpdateWithoutAttendancesInput, Prisma.StaffUncheckedUpdateWithoutAttendancesInput>
+}
+
+export type StaffUpdateWithoutAttendancesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  staffNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  designation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  age?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  experience?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  branch?: Prisma.BranchUpdateOneRequiredWithoutStaffNestedInput
+  user?: Prisma.UserUpdateOneWithoutStaffNestedInput
+  assignments?: Prisma.StaffBranchAssignmentUpdateManyWithoutStaffNestedInput
+  auditLogs?: Prisma.AttendanceAuditLogUpdateManyWithoutStaffNestedInput
+}
+
+export type StaffUncheckedUpdateWithoutAttendancesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  staffNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  designation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  age?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  experience?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  branchId?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUncheckedUpdateOneWithoutStaffNestedInput
+  assignments?: Prisma.StaffBranchAssignmentUncheckedUpdateManyWithoutStaffNestedInput
+  auditLogs?: Prisma.AttendanceAuditLogUncheckedUpdateManyWithoutStaffNestedInput
+}
+
+export type StaffCreateWithoutAuditLogsInput = {
+  id?: string
+  staffNumber: string
+  name: string
+  designation?: string | null
+  age?: number | null
+  gender?: string | null
+  experience?: string | null
+  phone?: string | null
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  branch: Prisma.BranchCreateNestedOneWithoutStaffInput
+  user?: Prisma.UserCreateNestedOneWithoutStaffInput
+  assignments?: Prisma.StaffBranchAssignmentCreateNestedManyWithoutStaffInput
+  attendances?: Prisma.StaffAttendanceCreateNestedManyWithoutStaffInput
+}
+
+export type StaffUncheckedCreateWithoutAuditLogsInput = {
+  id?: string
+  staffNumber: string
+  name: string
+  designation?: string | null
+  age?: number | null
+  gender?: string | null
+  experience?: string | null
+  phone?: string | null
+  isActive?: boolean
+  branchId: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user?: Prisma.UserUncheckedCreateNestedOneWithoutStaffInput
+  assignments?: Prisma.StaffBranchAssignmentUncheckedCreateNestedManyWithoutStaffInput
+  attendances?: Prisma.StaffAttendanceUncheckedCreateNestedManyWithoutStaffInput
+}
+
+export type StaffCreateOrConnectWithoutAuditLogsInput = {
+  where: Prisma.StaffWhereUniqueInput
+  create: Prisma.XOR<Prisma.StaffCreateWithoutAuditLogsInput, Prisma.StaffUncheckedCreateWithoutAuditLogsInput>
+}
+
+export type StaffUpsertWithoutAuditLogsInput = {
+  update: Prisma.XOR<Prisma.StaffUpdateWithoutAuditLogsInput, Prisma.StaffUncheckedUpdateWithoutAuditLogsInput>
+  create: Prisma.XOR<Prisma.StaffCreateWithoutAuditLogsInput, Prisma.StaffUncheckedCreateWithoutAuditLogsInput>
+  where?: Prisma.StaffWhereInput
+}
+
+export type StaffUpdateToOneWithWhereWithoutAuditLogsInput = {
+  where?: Prisma.StaffWhereInput
+  data: Prisma.XOR<Prisma.StaffUpdateWithoutAuditLogsInput, Prisma.StaffUncheckedUpdateWithoutAuditLogsInput>
+}
+
+export type StaffUpdateWithoutAuditLogsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  staffNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  designation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  age?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  experience?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  branch?: Prisma.BranchUpdateOneRequiredWithoutStaffNestedInput
+  user?: Prisma.UserUpdateOneWithoutStaffNestedInput
+  assignments?: Prisma.StaffBranchAssignmentUpdateManyWithoutStaffNestedInput
+  attendances?: Prisma.StaffAttendanceUpdateManyWithoutStaffNestedInput
+}
+
+export type StaffUncheckedUpdateWithoutAuditLogsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  staffNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  designation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  age?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  experience?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  branchId?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUncheckedUpdateOneWithoutStaffNestedInput
+  assignments?: Prisma.StaffBranchAssignmentUncheckedUpdateManyWithoutStaffNestedInput
+  attendances?: Prisma.StaffAttendanceUncheckedUpdateManyWithoutStaffNestedInput
 }
 
 export type StaffCreateManyBranchInput = {
   id?: string
   staffNumber: string
   name: string
+  designation?: string | null
   age?: number | null
   gender?: string | null
   experience?: string | null
@@ -731,6 +1111,7 @@ export type StaffUpdateWithoutBranchInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   staffNumber?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  designation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   age?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   gender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   experience?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -739,12 +1120,16 @@ export type StaffUpdateWithoutBranchInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneWithoutStaffNestedInput
+  assignments?: Prisma.StaffBranchAssignmentUpdateManyWithoutStaffNestedInput
+  attendances?: Prisma.StaffAttendanceUpdateManyWithoutStaffNestedInput
+  auditLogs?: Prisma.AttendanceAuditLogUpdateManyWithoutStaffNestedInput
 }
 
 export type StaffUncheckedUpdateWithoutBranchInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   staffNumber?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  designation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   age?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   gender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   experience?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -753,12 +1138,16 @@ export type StaffUncheckedUpdateWithoutBranchInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUncheckedUpdateOneWithoutStaffNestedInput
+  assignments?: Prisma.StaffBranchAssignmentUncheckedUpdateManyWithoutStaffNestedInput
+  attendances?: Prisma.StaffAttendanceUncheckedUpdateManyWithoutStaffNestedInput
+  auditLogs?: Prisma.AttendanceAuditLogUncheckedUpdateManyWithoutStaffNestedInput
 }
 
 export type StaffUncheckedUpdateManyWithoutBranchInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   staffNumber?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  designation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   age?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   gender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   experience?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -769,11 +1158,59 @@ export type StaffUncheckedUpdateManyWithoutBranchInput = {
 }
 
 
+/**
+ * Count Type StaffCountOutputType
+ */
+
+export type StaffCountOutputType = {
+  assignments: number
+  attendances: number
+  auditLogs: number
+}
+
+export type StaffCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  assignments?: boolean | StaffCountOutputTypeCountAssignmentsArgs
+  attendances?: boolean | StaffCountOutputTypeCountAttendancesArgs
+  auditLogs?: boolean | StaffCountOutputTypeCountAuditLogsArgs
+}
+
+/**
+ * StaffCountOutputType without action
+ */
+export type StaffCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the StaffCountOutputType
+   */
+  select?: Prisma.StaffCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * StaffCountOutputType without action
+ */
+export type StaffCountOutputTypeCountAssignmentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.StaffBranchAssignmentWhereInput
+}
+
+/**
+ * StaffCountOutputType without action
+ */
+export type StaffCountOutputTypeCountAttendancesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.StaffAttendanceWhereInput
+}
+
+/**
+ * StaffCountOutputType without action
+ */
+export type StaffCountOutputTypeCountAuditLogsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.AttendanceAuditLogWhereInput
+}
+
 
 export type StaffSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   staffNumber?: boolean
   name?: boolean
+  designation?: boolean
   age?: boolean
   gender?: boolean
   experience?: boolean
@@ -784,12 +1221,17 @@ export type StaffSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   updatedAt?: boolean
   branch?: boolean | Prisma.BranchDefaultArgs<ExtArgs>
   user?: boolean | Prisma.Staff$userArgs<ExtArgs>
+  assignments?: boolean | Prisma.Staff$assignmentsArgs<ExtArgs>
+  attendances?: boolean | Prisma.Staff$attendancesArgs<ExtArgs>
+  auditLogs?: boolean | Prisma.Staff$auditLogsArgs<ExtArgs>
+  _count?: boolean | Prisma.StaffCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["staff"]>
 
 export type StaffSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   staffNumber?: boolean
   name?: boolean
+  designation?: boolean
   age?: boolean
   gender?: boolean
   experience?: boolean
@@ -805,6 +1247,7 @@ export type StaffSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   id?: boolean
   staffNumber?: boolean
   name?: boolean
+  designation?: boolean
   age?: boolean
   gender?: boolean
   experience?: boolean
@@ -820,6 +1263,7 @@ export type StaffSelectScalar = {
   id?: boolean
   staffNumber?: boolean
   name?: boolean
+  designation?: boolean
   age?: boolean
   gender?: boolean
   experience?: boolean
@@ -830,10 +1274,14 @@ export type StaffSelectScalar = {
   updatedAt?: boolean
 }
 
-export type StaffOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "staffNumber" | "name" | "age" | "gender" | "experience" | "phone" | "isActive" | "branchId" | "createdAt" | "updatedAt", ExtArgs["result"]["staff"]>
+export type StaffOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "staffNumber" | "name" | "designation" | "age" | "gender" | "experience" | "phone" | "isActive" | "branchId" | "createdAt" | "updatedAt", ExtArgs["result"]["staff"]>
 export type StaffInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   branch?: boolean | Prisma.BranchDefaultArgs<ExtArgs>
   user?: boolean | Prisma.Staff$userArgs<ExtArgs>
+  assignments?: boolean | Prisma.Staff$assignmentsArgs<ExtArgs>
+  attendances?: boolean | Prisma.Staff$attendancesArgs<ExtArgs>
+  auditLogs?: boolean | Prisma.Staff$auditLogsArgs<ExtArgs>
+  _count?: boolean | Prisma.StaffCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type StaffIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   branch?: boolean | Prisma.BranchDefaultArgs<ExtArgs>
@@ -847,11 +1295,15 @@ export type $StaffPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   objects: {
     branch: Prisma.$BranchPayload<ExtArgs>
     user: Prisma.$UserPayload<ExtArgs> | null
+    assignments: Prisma.$StaffBranchAssignmentPayload<ExtArgs>[]
+    attendances: Prisma.$StaffAttendancePayload<ExtArgs>[]
+    auditLogs: Prisma.$AttendanceAuditLogPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     staffNumber: string
     name: string
+    designation: string | null
     age: number | null
     gender: string | null
     experience: string | null
@@ -1256,6 +1708,9 @@ export interface Prisma__StaffClient<T, Null = never, ExtArgs extends runtime.Ty
   readonly [Symbol.toStringTag]: "PrismaPromise"
   branch<T extends Prisma.BranchDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.BranchDefaultArgs<ExtArgs>>): Prisma.Prisma__BranchClient<runtime.Types.Result.GetResult<Prisma.$BranchPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   user<T extends Prisma.Staff$userArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Staff$userArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  assignments<T extends Prisma.Staff$assignmentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Staff$assignmentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StaffBranchAssignmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  attendances<T extends Prisma.Staff$attendancesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Staff$attendancesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StaffAttendancePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  auditLogs<T extends Prisma.Staff$auditLogsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Staff$auditLogsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AttendanceAuditLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1288,6 +1743,7 @@ export interface StaffFieldRefs {
   readonly id: Prisma.FieldRef<"Staff", 'String'>
   readonly staffNumber: Prisma.FieldRef<"Staff", 'String'>
   readonly name: Prisma.FieldRef<"Staff", 'String'>
+  readonly designation: Prisma.FieldRef<"Staff", 'String'>
   readonly age: Prisma.FieldRef<"Staff", 'Int'>
   readonly gender: Prisma.FieldRef<"Staff", 'String'>
   readonly experience: Prisma.FieldRef<"Staff", 'String'>
@@ -1713,6 +2169,78 @@ export type Staff$userArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs
    */
   include?: Prisma.UserInclude<ExtArgs> | null
   where?: Prisma.UserWhereInput
+}
+
+/**
+ * Staff.assignments
+ */
+export type Staff$assignmentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the StaffBranchAssignment
+   */
+  select?: Prisma.StaffBranchAssignmentSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the StaffBranchAssignment
+   */
+  omit?: Prisma.StaffBranchAssignmentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.StaffBranchAssignmentInclude<ExtArgs> | null
+  where?: Prisma.StaffBranchAssignmentWhereInput
+  orderBy?: Prisma.StaffBranchAssignmentOrderByWithRelationInput | Prisma.StaffBranchAssignmentOrderByWithRelationInput[]
+  cursor?: Prisma.StaffBranchAssignmentWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.StaffBranchAssignmentScalarFieldEnum | Prisma.StaffBranchAssignmentScalarFieldEnum[]
+}
+
+/**
+ * Staff.attendances
+ */
+export type Staff$attendancesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the StaffAttendance
+   */
+  select?: Prisma.StaffAttendanceSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the StaffAttendance
+   */
+  omit?: Prisma.StaffAttendanceOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.StaffAttendanceInclude<ExtArgs> | null
+  where?: Prisma.StaffAttendanceWhereInput
+  orderBy?: Prisma.StaffAttendanceOrderByWithRelationInput | Prisma.StaffAttendanceOrderByWithRelationInput[]
+  cursor?: Prisma.StaffAttendanceWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.StaffAttendanceScalarFieldEnum | Prisma.StaffAttendanceScalarFieldEnum[]
+}
+
+/**
+ * Staff.auditLogs
+ */
+export type Staff$auditLogsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the AttendanceAuditLog
+   */
+  select?: Prisma.AttendanceAuditLogSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the AttendanceAuditLog
+   */
+  omit?: Prisma.AttendanceAuditLogOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AttendanceAuditLogInclude<ExtArgs> | null
+  where?: Prisma.AttendanceAuditLogWhereInput
+  orderBy?: Prisma.AttendanceAuditLogOrderByWithRelationInput | Prisma.AttendanceAuditLogOrderByWithRelationInput[]
+  cursor?: Prisma.AttendanceAuditLogWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.AttendanceAuditLogScalarFieldEnum | Prisma.AttendanceAuditLogScalarFieldEnum[]
 }
 
 /**

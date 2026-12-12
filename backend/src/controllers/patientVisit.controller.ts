@@ -6,8 +6,30 @@ import {
 } from "../middleware/auth.middleware"
 
 /* =========================================================
-   DATE RANGE
+   DATE RANGE & VALIDATION
    ========================================================= */
+
+function isValidCalendarDate(dateString: string): boolean {
+  if (typeof dateString !== "string") return false
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateString.trim())
+  if (!match) return false
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  if (month < 1 || month > 12) return false
+  if (day < 1 || day > 31) return false
+  const date = new Date(year, month - 1, day)
+  return (
+    date.getFullYear() === year &&
+    date.getMonth() === month - 1 &&
+    date.getDate() === day
+  )
+}
+
+function normalizePatientNumber(value: unknown): string {
+  if (typeof value !== "string") return ""
+  return value.trim().toUpperCase()
+}
 
 function getDateRange(
   dateString: string,
@@ -80,8 +102,10 @@ export const createPatientVisit = async (
       notes,
     } = req.body
 
+    const normalizedPatientNumber = normalizePatientNumber(patientNumber)
+
     if (
-      !patientNumber ||
+      !normalizedPatientNumber ||
       !branchId ||
       !visitDate ||
       !Array.isArray(treatments) ||
@@ -94,6 +118,13 @@ export const createPatientVisit = async (
         success: false,
         message:
           "Patient number, branch, visit date, treatments and amount are required",
+      })
+    }
+
+    if (typeof visitDate !== "string" || !isValidCalendarDate(visitDate)) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid visit date in YYYY-MM-DD format is required",
       })
     }
 
@@ -117,7 +148,7 @@ export const createPatientVisit = async (
     const patient =
       await prisma.patient.findUnique({
         where: {
-          patientNumber,
+          patientNumber: normalizedPatientNumber,
         },
       })
 
@@ -133,26 +164,13 @@ export const createPatientVisit = async (
     }
 
     /*
-     * A branch-specific user can only
-     * work with a patient from a branch
-     * they are authorized to access.
+     * Cross-branch visits:
+     * A patient can receive care at any branch regardless of their
+     * permanent registration branch.
      *
-     * Master Doctor can work with patients
-     * from any registration branch.
+     * Authorization is verified against the physical visit branch (branchId),
+     * which was already validated above.
      */
-    if (
-      !hasBranchAccess(
-        authReq,
-        patient.registeredBranchId ||
-          branchId,
-      )
-    ) {
-      return res.status(403).json({
-        success: false,
-        message:
-          "You do not have access to this patient's registration branch",
-      })
-    }
 
     const branch =
       await prisma.branch.findUnique({
@@ -198,15 +216,14 @@ export const createPatientVisit = async (
       Number(amount)
 
     if (
-      Number.isNaN(
-        parsedAmount,
-      ) ||
-      parsedAmount < 0
+      !Number.isFinite(parsedAmount) ||
+      parsedAmount < 0 ||
+      parsedAmount > 10000000
     ) {
       return res.status(400).json({
         success: false,
         message:
-          "Invalid amount",
+          "Amount must be a valid non-negative number",
       })
     }
 
@@ -249,7 +266,7 @@ export const createPatientVisit = async (
             parsedAmount,
 
           notes:
-            notes || null,
+            typeof notes === "string" ? notes.trim() || null : null,
 
           visitTreatments: {
             create:
@@ -258,7 +275,7 @@ export const createPatientVisit = async (
                   treatmentId:
                     treatment.id,
 
-                  unitPrice: 0,
+                  unitPrice: treatment.defaultPrice,
                 }),
               ),
           },
@@ -309,15 +326,24 @@ export const getPatientVisits = async (
     const authReq =
       req as AuthenticatedRequest
 
-    const patientNumber =
-      String(
+    const normalizedPatientNumber =
+      normalizePatientNumber(
         req.params.patientNumber,
       )
+
+    if (!normalizedPatientNumber) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Patient number is required",
+      })
+    }
 
     const patient =
       await prisma.patient.findUnique({
         where: {
-          patientNumber,
+          patientNumber:
+            normalizedPatientNumber,
         },
       })
 
@@ -330,30 +356,35 @@ export const getPatientVisits = async (
     }
 
     /*
-     * Branch-specific users can only
-     * view patients registered under
-     * their branch.
+     * Secure visit-history access:
+     * - Master Doctor can view all visits across all branches, or filter by ?branchId.
+     * - Branch Doctor / Staff Leader can view visits for their assigned branch.
      */
+    const visitWhere: any = {
+      patientId: patient.id,
+    }
+
     if (
-      !hasBranchAccess(
-        authReq,
-        patient.registeredBranchId ||
-          "",
-      )
+      authReq.user &&
+      authReq.user.role !== "MASTER_DOCTOR"
     ) {
-      return res.status(403).json({
-        success: false,
-        message:
-          "You do not have access to this patient's registration branch",
-      })
+      if (!authReq.user.branchId) {
+        return res.status(403).json({
+          success: false,
+          message: "Your account is not assigned to a branch",
+        })
+      }
+      visitWhere.branchId = authReq.user.branchId
+    } else if (
+      typeof req.query.branchId === "string" &&
+      req.query.branchId
+    ) {
+      visitWhere.branchId = req.query.branchId
     }
 
     const visits =
       await prisma.patientVisit.findMany({
-        where: {
-          patientId:
-            patient.id,
-        },
+        where: visitWhere,
 
         orderBy: {
           visitDate:
@@ -411,12 +442,13 @@ export const getDailyPatientsByDate =
       if (
         !date ||
         typeof date !==
-          "string"
+          "string" ||
+        !isValidCalendarDate(date)
       ) {
         return res.status(400).json({
           success: false,
           message:
-            "Date is required",
+            "Valid date in YYYY-MM-DD format is required",
         })
       }
 

@@ -1,216 +1,272 @@
-import { motion } from "framer-motion"
+import { useEffect, useState } from "react"
+import { animate, motion, useReducedMotion } from "framer-motion"
 import {
-  Activity,
   ArrowRight,
-  CalendarDays,
+  Building2,
+  Calendar,
   CheckCircle2,
   Home,
   Phone,
   ShieldCheck,
   Sparkles,
 } from "lucide-react"
+import type { Branch } from "../lib/api"
+import { DEFAULT_WEBSITE_CMS, type CmsHeroData } from "../lib/cmsDefaultData"
+import Tilt3DCard from "./public/Tilt3DCard"
 
-function Hero() {
+interface HeroProps {
+  hero?: CmsHeroData
+  primaryPhone?: string
+  homeVisitEnabled?: boolean
+  branches?: Branch[]
+}
+
+function sanitizePhoneHref(phone: string): string {
+  const digits = phone.replace(/[^\d+]/g, "")
+  return digits ? `tel:${digits}` : "tel:9908919220"
+}
+
+function AnimatedStatValue({ value }: { value: string }) {
+  const prefersReducedMotion = useReducedMotion()
+  const match = /^(\d+)(.*)$/.exec(value.trim())
+  const targetNum = match ? Number(match[1]) : null
+  const suffix = match ? match[2] : ""
+
+  const [displayNum, setDisplayNum] = useState<number>(targetNum ?? 0)
+
+  useEffect(() => {
+    if (targetNum === null || prefersReducedMotion) {
+      if (targetNum !== null) setDisplayNum(targetNum)
+      return
+    }
+
+    setDisplayNum(0)
+    const controls = animate(0, targetNum, {
+      duration: 1.05,
+      ease: [0.22, 1, 0.36, 1],
+      onUpdate: (latest) => setDisplayNum(Math.round(latest)),
+    })
+
+    return () => controls.stop()
+  }, [targetNum, prefersReducedMotion])
+
+  if (targetNum === null) {
+    return <span>{value}</span>
+  }
+
+  return (
+    <span>
+      {displayNum}
+      {suffix}
+    </span>
+  )
+}
+
+function Hero({
+  hero = DEFAULT_WEBSITE_CMS.hero,
+  primaryPhone = DEFAULT_WEBSITE_CMS.contact.primaryPhone,
+  homeVisitEnabled = DEFAULT_WEBSITE_CMS.homeVisit.enabled,
+  branches = [],
+}: HeroProps) {
+  const activeBranches = branches.filter((b) => b.isActive !== false)
+  const displayBranchNames =
+    activeBranches.length > 0
+      ? activeBranches.map((b) => b.name)
+      : ["Simhachalam", "Prahaladhapuram", "Kothapalem"]
+
+  const scrollToAppointment = () => {
+    document.getElementById("appointment")?.scrollIntoView({ behavior: "smooth" })
+  }
+
   return (
     <section
       id="home"
-      className="relative overflow-hidden bg-slate-50 pt-28 sm:pt-32"
+      className="relative px-4 pt-28 pb-12 sm:px-6 sm:pt-32 sm:pb-16 lg:px-8"
     >
-      {/* Background decoration */}
-      <div className="pointer-events-none absolute -left-32 top-24 h-72 w-72 rounded-full bg-blue-200/30 blur-3xl" />
-      <div className="pointer-events-none absolute -right-32 top-40 h-96 w-96 rounded-full bg-indigo-200/30 blur-3xl" />
+      <div className="mx-auto max-w-7xl">
+        <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
+          {/* Left Column */}
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45 }}
+            className="space-y-6 lg:col-span-7"
+          >
+            <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-blue-200/80 bg-white/90 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-[#1D4ED8] uppercase shadow-sm dark:border-sky-400/30 dark:bg-slate-900/85 dark:text-sky-400">
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>{hero.badge}</span>
+            </div>
 
-      <div className="relative mx-auto grid min-h-[calc(100vh-5rem)] w-full max-w-7xl items-center gap-12 px-4 pb-16 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:px-8 lg:pb-20">
+            {/* Refined Executive Clinical Headline */}
+            <div className="space-y-2.5">
+              <h1 className="text-3xl font-bold tracking-tight text-[#0F172A] sm:text-4xl lg:text-5xl dark:text-white">
+                <span className="bg-gradient-to-r from-[#1D4ED8] to-[#0284C7] bg-clip-text text-transparent dark:from-white dark:to-sky-300">
+                  Saadhana Physiotherapy
+                </span>{" "}
+                &amp; Laser Clinic
+              </h1>
 
-        {/* LEFT CONTENT */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7 }}
-        >
-          {/* Small label */}
-          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-blue-700 shadow-sm sm:text-sm">
-            <Sparkles className="h-4 w-4" />
-            Saadhana Physiotherapy & Laser Clinic
-          </div>
-
-          {/* Main heading */}
-          <h1 className="max-w-3xl text-4xl font-bold leading-[1.08] tracking-tight text-blue-950 sm:text-5xl lg:text-6xl xl:text-7xl">
-            Helping You
-            <span className="block text-blue-700">
-              Move Better.
-            </span>
-            Live Better.
-          </h1>
-
-          {/* Description */}
-          <p className="mt-6 max-w-2xl text-base leading-7 text-slate-600 sm:text-lg">
-            Professional physiotherapy care focused on supporting recovery,
-            mobility, strength, and everyday movement with personalised
-            treatment and guidance.
-          </p>
-
-          {/* Home visit badge */}
-          <div className="mt-6 flex items-center gap-3 rounded-2xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm font-medium text-blue-900 sm:inline-flex">
-            <Home className="h-5 w-5 text-blue-700" />
-            <span>Home inspection & treatment available</span>
-          </div>
-
-          {/* Buttons */}
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <a
-              href="#appointment"
-              className="group inline-flex items-center justify-center gap-2 rounded-full bg-blue-900 px-6 py-3.5 font-semibold text-white shadow-lg shadow-blue-900/15 transition duration-300 hover:-translate-y-0.5 hover:bg-blue-800"
-            >
-              <CalendarDays className="h-5 w-5" />
-              Book Appointment
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-            </a>
-
-            <a
-              href="tel:+919908919220"
-              className="inline-flex items-center justify-center gap-2 rounded-full border border-slate-300 bg-white px-6 py-3.5 font-semibold text-slate-800 transition duration-300 hover:-translate-y-0.5 hover:border-blue-300 hover:text-blue-700"
-            >
-              <Phone className="h-5 w-5" />
-              Call Now
-            </a>
-          </div>
-
-          {/* Trust stats */}
-          <div className="mt-10 grid max-w-xl grid-cols-3 divide-x divide-slate-200 border-t border-slate-200 pt-7">
-            <div className="pr-3">
-              <p className="text-2xl font-bold text-blue-950 sm:text-3xl">
-                8+
-              </p>
-              <p className="mt-1 text-xs leading-5 text-slate-500 sm:text-sm">
-                Years of experience
+              <p className="text-lg font-semibold tracking-tight text-[#1E293B] sm:text-xl dark:text-[#DCEBFF]">
+                {hero.title}{" "}
+                <span className="text-[#1D4ED8] dark:text-sky-400">
+                  {hero.highlightText}
+                </span>
               </p>
             </div>
 
-            <div className="px-3">
-              <p className="text-2xl font-bold text-blue-950 sm:text-3xl">
-                10+
-              </p>
-              <p className="mt-1 text-xs leading-5 text-slate-500 sm:text-sm">
-                Experienced staff
-              </p>
-            </div>
+            <p className="max-w-2xl text-base leading-relaxed text-[#475569] sm:text-lg dark:text-slate-300">
+              {hero.description}
+            </p>
 
-            <div className="pl-3">
-              <p className="text-2xl font-bold text-blue-950 sm:text-3xl">
-                3
-              </p>
-              <p className="mt-1 text-xs leading-5 text-slate-500 sm:text-sm">
-                Clinic branches
-              </p>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* RIGHT VISUAL */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.94 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.8, delay: 0.15 }}
-          className="relative mx-auto w-full max-w-xl"
-        >
-          {/* Main visual card */}
-          <div className="relative overflow-hidden rounded-[2rem] border border-white/70 bg-gradient-to-br from-blue-950 via-blue-900 to-indigo-800 p-6 shadow-2xl shadow-blue-950/20 sm:p-8">
-
-            {/* Decorative circles */}
-            <div className="absolute -right-20 -top-20 h-56 w-56 rounded-full border border-white/10" />
-            <div className="absolute -bottom-24 -left-20 h-64 w-64 rounded-full border border-white/10" />
-
-            {/* Floating top badge */}
-            <div className="relative flex justify-end">
-              <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-2 text-xs font-medium text-white backdrop-blur-md">
-                <ShieldCheck className="h-4 w-4" />
-                Professional Care
-              </div>
-            </div>
-
-            {/* Central visual */}
-            <div className="relative flex min-h-[330px] items-center justify-center sm:min-h-[390px]">
-
-              {/* Glow */}
-              <div className="absolute h-64 w-64 rounded-full bg-blue-400/20 blur-3xl" />
-
-              {/* Circular therapy visual */}
-              <motion.div
-                animate={{ y: [0, -8, 0] }}
-                transition={{
-                  duration: 4,
-                  repeat: Infinity,
-                  ease: "easeInOut",
-                }}
-                className="relative flex h-56 w-56 items-center justify-center rounded-full border border-white/20 bg-white/10 shadow-2xl backdrop-blur-sm sm:h-64 sm:w-64"
+            {/* Primary & Secondary CTAs */}
+            <div className="flex flex-wrap items-center gap-3.5 pt-1">
+              <motion.button
+                type="button"
+                whileHover={{ y: -2, scale: 1.015 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={scrollToAppointment}
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#1D4ED8] to-[#0284C7] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:from-[#1E40AF] hover:to-[#0369A1] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8] focus:ring-offset-2 sm:text-base dark:from-sky-400 dark:to-blue-600 dark:focus:ring-offset-[#040B1A]"
               >
-                <div className="flex h-40 w-40 items-center justify-center rounded-full bg-white/10 sm:h-48 sm:w-48">
-                  <Activity className="h-20 w-20 text-white sm:h-24 sm:w-24" />
+                <Calendar className="h-4.5 w-4.5" />
+                <span>{hero.primaryCtaText}</span>
+                <ArrowRight className="h-4.5 w-4.5" />
+              </motion.button>
+
+              <motion.a
+                href={sanitizePhoneHref(primaryPhone)}
+                whileHover={{ y: -2, scale: 1.015 }}
+                whileTap={{ scale: 0.98 }}
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-200/90 bg-white/90 px-5 py-3 text-sm font-semibold text-[#0F172A] shadow-sm transition hover:border-blue-300 hover:bg-blue-50/70 sm:text-base dark:border-sky-400/30 dark:bg-slate-900/85 dark:text-white dark:hover:bg-sky-500/20"
+              >
+                <Phone className="h-4.5 w-4.5 text-[#1D4ED8] dark:text-sky-400" />
+                <span>
+                  {hero.secondaryCtaText}: {primaryPhone}
+                </span>
+              </motion.a>
+            </div>
+
+            {/* Quick clinical assurance chips */}
+            <div className="flex flex-wrap items-center gap-2.5 pt-1 text-xs font-medium text-[#475569] dark:text-[#DCEBFF]">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/85 bg-white/90 px-3.5 py-1.5 dark:border-sky-400/25 dark:bg-slate-900/80">
+                <ShieldCheck className="h-3.5 w-3.5 text-[#1D4ED8] dark:text-sky-400" />
+                Doctor-Supervised Rehabilitation
+              </span>
+              {homeVisitEnabled ? (
+                <a
+                  href="#home-visit"
+                  onClick={(e) => {
+                    e.preventDefault()
+                    document
+                      .getElementById("home-visit")
+                      ?.scrollIntoView({ behavior: "smooth" })
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-blue-200/85 bg-blue-50/85 px-3.5 py-1.5 text-[#1D4ED8] transition hover:bg-blue-100/80 dark:border-sky-400/30 dark:bg-sky-500/15 dark:text-sky-300"
+                >
+                  <Home className="h-3.5 w-3.5" />
+                  Home Inspection Visits Available
+                </a>
+              ) : null}
+            </div>
+
+            {/* Crisp Structured Stat Cards */}
+            <div className="grid grid-cols-3 gap-3 pt-2 sm:gap-4">
+              {hero.stats.map((stat, idx) => (
+                <Tilt3DCard
+                  key={`${stat.label}-${idx}`}
+                  maxTilt={6}
+                  liftY={-4}
+                  className="rounded-2xl border border-slate-200/85 bg-white/90 p-3.5 shadow-sm sm:p-4 dark:border-sky-400/25 dark:bg-slate-900/85"
+                >
+                  <p className="text-2xl font-bold text-[#1D4ED8] sm:text-3xl dark:text-sky-400">
+                    <AnimatedStatValue value={stat.value} />
+                  </p>
+                  <p className="mt-0.5 text-xs font-medium text-[#475569] sm:text-sm dark:text-[#DCEBFF]">
+                    {stat.label}
+                  </p>
+                </Tilt3DCard>
+              ))}
+            </div>
+          </motion.div>
+
+          {/* Right Column: Structured Clinical Overview Card */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.08 }}
+            className="lg:col-span-5"
+          >
+            <Tilt3DCard
+              maxTilt={5}
+              liftY={-5}
+              liftScale={1.01}
+              className="rounded-3xl border border-slate-200/85 bg-white/90 p-6 shadow-[0_18px_40px_-18px_rgba(15,23,42,0.14)] sm:p-7 dark:border-sky-400/25 dark:bg-slate-900/85 dark:shadow-[0_20px_46px_-18px_rgba(2,132,199,0.24)]"
+            >
+              {hero.bannerImageUrl ? (
+                <div className="mb-5 overflow-hidden rounded-2xl border border-slate-200/80 dark:border-sky-400/20">
+                  <img
+                    src={hero.bannerImageUrl}
+                    alt={hero.badge}
+                    className="h-44 w-full object-cover"
+                  />
                 </div>
-              </motion.div>
+              ) : null}
 
-              {/* Floating card 1 */}
-              <motion.div
-                animate={{ y: [0, 6, 0] }}
-                transition={{
-                  duration: 3.5,
-                  repeat: Infinity,
-                  ease: "easeInOut",
-                }}
-                className="absolute left-0 top-12 rounded-2xl border border-white/10 bg-white/10 p-4 text-white shadow-xl backdrop-blur-md"
-              >
-                <CheckCircle2 className="mb-2 h-5 w-5 text-blue-200" />
-                <p className="text-sm font-semibold">
-                  Personalised Care
-                </p>
-                <p className="mt-1 text-xs text-blue-100">
-                  Patient-focused approach
-                </p>
-              </motion.div>
-
-              {/* Floating card 2 */}
-              <motion.div
-                animate={{ y: [0, -6, 0] }}
-                transition={{
-                  duration: 3.8,
-                  repeat: Infinity,
-                  ease: "easeInOut",
-                }}
-                className="absolute bottom-10 right-0 rounded-2xl border border-white/10 bg-white/10 p-4 text-white shadow-xl backdrop-blur-md"
-              >
-                <Home className="mb-2 h-5 w-5 text-blue-200" />
-                <p className="text-sm font-semibold">
-                  Home Visits
-                </p>
-                <p className="mt-1 text-xs text-blue-100">
-                  Care at your doorstep
-                </p>
-              </motion.div>
-            </div>
-
-            {/* Bottom information */}
-            <div className="relative rounded-2xl border border-white/10 bg-white/10 p-4 backdrop-blur-md">
-              <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-sm font-semibold text-white">
-                    Physiotherapy & Rehabilitation
-                  </p>
-                  <p className="mt-1 text-xs text-blue-100">
-                    Ortho • Neuro • Cardio • Sports & more
-                  </p>
+                  <span className="text-xs font-semibold tracking-wider text-[#1D4ED8] uppercase dark:text-sky-400">
+                    Clinical Recovery Network
+                  </span>
+                  <h2 className="mt-1 text-xl font-bold text-[#0F172A] dark:text-white">
+                    Structured Care Across Visakhapatnam
+                  </h2>
                 </div>
-
-                <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 sm:flex">
-                  <Activity className="h-5 w-5 text-white" />
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#1D4ED8] to-[#0284C7] text-white shadow-sm dark:from-sky-400 dark:to-blue-600">
+                  <Building2 className="h-5 w-5" />
                 </div>
               </div>
-            </div>
-          </div>
 
-          {/* Small decorative shadow */}
-          <div className="absolute -bottom-5 left-8 right-8 -z-10 h-16 rounded-full bg-blue-900/20 blur-2xl" />
-        </motion.div>
+              <div className="mt-5 space-y-2.5">
+                {[
+                  "Pain & Inflammation Modulation (PEMF, IFT, TENS, Ultrasound)",
+                  "Laser & Deep Tissue Recovery (Longwave Diathermy, Needling)",
+                  "Guided Active Rehabilitation & Spinal Traction Care",
+                ].map((item) => (
+                  <div
+                    key={item}
+                    className="flex items-start gap-2.5 rounded-xl border border-slate-200/75 bg-slate-50/90 px-3.5 py-2.5 text-sm font-medium text-[#0F172A] dark:border-sky-400/20 dark:bg-slate-800/80 dark:text-[#DCEBFF]"
+                  >
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#1D4ED8] dark:text-sky-400" />
+                    <span>{item}</span>
+                  </div>
+                ))}
+              </div>
+
+              {/* Active Clinic Branches Preview */}
+              <div className="mt-5 border-t border-slate-200/80 pt-4 dark:border-sky-400/20">
+                <p className="mb-2.5 text-xs font-semibold tracking-wider text-[#475569] uppercase dark:text-[#DCEBFF]">
+                  Active Branches ({displayBranchNames.length})
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {displayBranchNames.map((name) => (
+                    <a
+                      key={name}
+                      href="#branches"
+                      onClick={(e) => {
+                        e.preventDefault()
+                        document
+                          .getElementById("branches")
+                          ?.scrollIntoView({ behavior: "smooth" })
+                      }}
+                      className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#1D4ED8] transition hover:border-blue-300 hover:bg-blue-50 dark:border-sky-400/30 dark:bg-slate-800 dark:text-sky-300 dark:hover:bg-sky-500/20 dark:hover:text-white"
+                    >
+                      {name}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            </Tilt3DCard>
+          </motion.div>
+        </div>
       </div>
     </section>
   )

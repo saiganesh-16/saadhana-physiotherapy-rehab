@@ -1,5 +1,28 @@
 import { Request, Response } from "express"
 import prisma from "../lib/prisma"
+import { AuthenticatedRequest } from "../middleware/auth.middleware"
+
+function isValidCalendarDate(dateString: string): boolean {
+  if (typeof dateString !== "string") return false
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateString.trim())
+  if (!match) return false
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  if (month < 1 || month > 12) return false
+  if (day < 1 || day > 31) return false
+  const date = new Date(year, month - 1, day)
+  return (
+    date.getFullYear() === year &&
+    date.getMonth() === month - 1 &&
+    date.getDate() === day
+  )
+}
+
+function normalizePatientNumber(value: unknown): string {
+  if (typeof value !== "string") return ""
+  return value.trim().toUpperCase()
+}
 
 function getDateRange(dateString: string) {
   const start = new Date(`${dateString}T00:00:00`)
@@ -13,6 +36,15 @@ export const createOPRecord = async (
   res: Response,
 ) => {
   try {
+    const authReq = req as AuthenticatedRequest
+
+    if (!authReq.user) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required",
+      })
+    }
+
     const {
       patientNumber,
       branchId,
@@ -20,9 +52,12 @@ export const createOPRecord = async (
       problem,
       doctorReferral,
       notes,
+      amount,
     } = req.body
 
-    if (!patientNumber || !branchId || !opDate) {
+    const normalizedPatientNumber = normalizePatientNumber(patientNumber)
+
+    if (!normalizedPatientNumber || !branchId || !opDate) {
       return res.status(400).json({
         success: false,
         message:
@@ -30,9 +65,51 @@ export const createOPRecord = async (
       })
     }
 
+    if (typeof opDate !== "string" || !isValidCalendarDate(opDate)) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid OP date in YYYY-MM-DD format is required",
+      })
+    }
+
+    let targetBranchId = branchId
+
+    if (authReq.user.role !== "MASTER_DOCTOR") {
+      if (!authReq.user.branchId) {
+        return res.status(403).json({
+          success: false,
+          message: "Your account is not assigned to a branch",
+        })
+      }
+
+      if (branchId !== authReq.user.branchId) {
+        return res.status(403).json({
+          success: false,
+          message: "You do not have access to this branch",
+        })
+      }
+
+      targetBranchId = authReq.user.branchId
+    }
+
+    let parsedAmount = 0
+    if (amount !== undefined && amount !== null && amount !== "") {
+      parsedAmount = Number(amount)
+      if (
+        !Number.isFinite(parsedAmount) ||
+        parsedAmount < 0 ||
+        parsedAmount > 10000000
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Amount must be a valid non-negative number",
+        })
+      }
+    }
+
     const patient = await prisma.patient.findUnique({
       where: {
-        patientNumber,
+        patientNumber: normalizedPatientNumber,
       },
     })
 
@@ -45,7 +122,7 @@ export const createOPRecord = async (
 
     const branch = await prisma.branch.findUnique({
       where: {
-        id: branchId,
+        id: targetBranchId,
       },
     })
 
@@ -82,11 +159,12 @@ export const createOPRecord = async (
     const opRecord = await prisma.oPRecord.create({
       data: {
         patientId: patient.id,
-        branchId,
+        branchId: targetBranchId,
         opDate: selectedDate,
-        problem: problem || null,
-        doctorReferral: doctorReferral || null,
-        notes: notes || null,
+        problem: problem?.trim() || null,
+        doctorReferral: doctorReferral?.trim() || null,
+        notes: notes?.trim() || null,
+        amount: parsedAmount,
       },
 
       include: {
@@ -115,13 +193,43 @@ export const getOPByDate = async (
   res: Response,
 ) => {
   try {
+    const authReq = req as AuthenticatedRequest
+
+    if (!authReq.user) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required",
+      })
+    }
+
     const { date, branchId } = req.query
 
-    if (!date || typeof date !== "string") {
+    if (!date || typeof date !== "string" || !isValidCalendarDate(date)) {
       return res.status(400).json({
         success: false,
-        message: "Date is required",
+        message: "Valid date in YYYY-MM-DD format is required",
       })
+    }
+
+    let selectedBranchId: string | undefined =
+      typeof branchId === "string" ? branchId : undefined
+
+    if (authReq.user.role !== "MASTER_DOCTOR") {
+      if (!authReq.user.branchId) {
+        return res.status(403).json({
+          success: false,
+          message: "Your account is not assigned to a branch",
+        })
+      }
+
+      if (typeof branchId === "string" && branchId !== authReq.user.branchId) {
+        return res.status(403).json({
+          success: false,
+          message: "You do not have access to this branch",
+        })
+      }
+
+      selectedBranchId = authReq.user.branchId
     }
 
     const { start, end } = getDateRange(date)
@@ -133,16 +241,21 @@ export const getOPByDate = async (
       },
     }
 
-    if (branchId && typeof branchId === "string") {
-      where.branchId = branchId
+    if (selectedBranchId) {
+      where.branchId = selectedBranchId
     }
 
     const records = await prisma.oPRecord.findMany({
       where,
 
-      orderBy: {
-        opDate: "asc",
-      },
+      orderBy: [
+        {
+          opDate: "asc",
+        },
+        {
+          createdAt: "asc",
+        },
+      ],
 
       include: {
         patient: true,
@@ -150,10 +263,17 @@ export const getOPByDate = async (
       },
     })
 
+    const totalRevenue = records.reduce(
+      (sum, record) => sum + Number(record.amount || 0),
+      0,
+    )
+
     return res.json({
       success: true,
       date,
+      branchId: selectedBranchId || null,
       count: records.length,
+      totalRevenue,
       records,
     })
   } catch (error) {

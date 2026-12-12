@@ -5,6 +5,7 @@ import fs from "fs"
 import crypto from "crypto"
 
 import prisma from "../lib/prisma"
+import { AuthenticatedRequest } from "../middleware/auth.middleware"
 
 const uploadDirectory = path.join(
   process.cwd(),
@@ -58,6 +59,31 @@ export const uploadPatientReport = multer({
   },
 })
 
+/**
+ * Reusable branch authorization check:
+ * - MASTER_DOCTOR: Authorized across all branches.
+ * - BRANCH_DOCTOR & STAFF_LEADER: Authorized only for their assigned branch.
+ * - Missing user context or missing branch ID: Fails closed (false).
+ */
+export const hasBranchAccess = (
+  req: AuthenticatedRequest,
+  branchId: string | null | undefined,
+): boolean => {
+  if (!req.user) {
+    return false
+  }
+
+  if (req.user.role === "MASTER_DOCTOR") {
+    return true
+  }
+
+  if (!branchId || !req.user.branchId) {
+    return false
+  }
+
+  return req.user.branchId === branchId
+}
+
 /* =========================================================
    UPLOAD PDF
    ========================================================= */
@@ -66,6 +92,7 @@ export const createPatientReport = async (
   req: Request,
   res: Response,
 ) => {
+  const authReq = req as AuthenticatedRequest
   try {
     const patientNumber = String(
       req.params.patientNumber,
@@ -83,18 +110,43 @@ export const createPatientReport = async (
         where: {
           patientNumber,
         },
+        select: {
+          id: true,
+          patientNumber: true,
+          registeredBranchId: true,
+          isActive: true,
+        },
       })
 
     if (!patient || !patient.isActive) {
-      try {
-        fs.unlinkSync(req.file.path)
-      } catch {
-        // Ignore cleanup errors
+      if (req.file?.path) {
+        try {
+          fs.unlinkSync(req.file.path)
+        } catch {
+          // Ignore cleanup errors
+        }
       }
 
       return res.status(404).json({
         success: false,
         message: "Patient not found",
+      })
+    }
+
+    // Verify user authorization for patient's registered branch
+    if (!hasBranchAccess(authReq, patient.registeredBranchId)) {
+      if (req.file?.path) {
+        try {
+          fs.unlinkSync(req.file.path)
+        } catch {
+          // Ignore cleanup errors
+        }
+      }
+
+      return res.status(403).json({
+        success: false,
+        message:
+          "You do not have permission to upload reports for patients of another branch",
       })
     }
 
@@ -124,7 +176,15 @@ export const createPatientReport = async (
       success: true,
       message:
         "Patient report uploaded successfully",
-      report,
+      report: {
+        id: report.id,
+        patientId: report.patientId,
+        originalName: report.originalName,
+        mimeType: report.mimeType,
+        fileSize: report.fileSize,
+        createdAt: report.createdAt,
+        updatedAt: report.updatedAt,
+      },
     })
   } catch (error) {
     if (req.file?.path) {
@@ -156,6 +216,7 @@ export const getPatientReport = async (
   req: Request,
   res: Response,
 ) => {
+  const authReq = req as AuthenticatedRequest
   try {
     const reportId = String(
       req.params.reportId,
@@ -166,12 +227,31 @@ export const getPatientReport = async (
         where: {
           id: reportId,
         },
+        include: {
+          patient: {
+            select: {
+              id: true,
+              patientNumber: true,
+              registeredBranchId: true,
+              isActive: true,
+            },
+          },
+        },
       })
 
-    if (!report) {
+    if (!report || !report.patient || !report.patient.isActive) {
       return res.status(404).json({
         success: false,
         message: "Report not found",
+      })
+    }
+
+    // Verify user authorization for patient's registered branch
+    if (!hasBranchAccess(authReq, report.patient.registeredBranchId)) {
+      return res.status(403).json({
+        success: false,
+        message:
+          "You do not have permission to access patient reports for this branch",
       })
     }
 
@@ -219,6 +299,7 @@ export const deletePatientReport = async (
   req: Request,
   res: Response,
 ) => {
+  const authReq = req as AuthenticatedRequest
   try {
     const reportId = String(
       req.params.reportId,
@@ -229,17 +310,58 @@ export const deletePatientReport = async (
         where: {
           id: reportId,
         },
+        include: {
+          patient: {
+            select: {
+              id: true,
+              patientNumber: true,
+              registeredBranchId: true,
+              isActive: true,
+            },
+          },
+        },
       })
 
-    if (!report) {
+    if (!report || !report.patient || !report.patient.isActive) {
       return res.status(404).json({
         success: false,
         message: "Report not found",
       })
     }
 
+    // Verify user authorization for patient's registered branch
+    if (!hasBranchAccess(authReq, report.patient.registeredBranchId)) {
+      return res.status(403).json({
+        success: false,
+        message:
+          "You do not have permission to delete patient reports for this branch",
+      })
+    }
+
+    // Safely delete physical file from storage before database record removal
     if (fs.existsSync(report.filePath)) {
-      fs.unlinkSync(report.filePath)
+      try {
+        fs.unlinkSync(report.filePath)
+      } catch (fsError: any) {
+        // If file was already gone (ENOENT), log warning and proceed to clean up database record
+        if (fsError && fsError.code === "ENOENT") {
+          console.warn(
+            `Report file was already missing on disk for report ${reportId}`,
+          )
+        } else {
+          // If another filesystem error occurs (e.g. EPERM), preserve database record and return 500
+          console.error(
+            "Failed to delete physical report file from storage:",
+            fsError,
+          )
+
+          return res.status(500).json({
+            success: false,
+            message:
+              "Failed to remove physical report file from storage",
+          })
+        }
+      }
     }
 
     await prisma.patientReport.delete({
@@ -248,7 +370,7 @@ export const deletePatientReport = async (
       },
     })
 
-    return res.json({
+    return res.status(200).json({
       success: true,
       message:
         "Report deleted successfully",

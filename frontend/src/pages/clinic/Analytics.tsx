@@ -4,20 +4,32 @@ import {
   Users,
   Activity,
   UserPlus,
+  Building2,
 } from "lucide-react"
 
 import {
+  useCallback,
   useEffect,
+  useMemo,
   useState,
 } from "react"
 
-const API = "http://localhost:5000"
+import {
+  analyticsApi,
+  branchesApi,
+  getCachedBranches,
+  getSelectedBranchId,
+  getStoredUser,
+  setCachedBranches,
+} from "../../lib/api"
 
 type AnalyticsData = {
   summary: {
     totalPatients: number
     totalVisits: number
     totalOP: number
+    treatmentRevenue?: number
+    opRevenue?: number
     totalRevenue: number
     averageRevenuePerVisit: number
   }
@@ -26,6 +38,8 @@ type AnalyticsData = {
     date: string
     visits: number
     patients: number
+    treatmentRevenue?: number
+    opRevenue?: number
     revenue: number
     op: number
   }[]
@@ -39,6 +53,9 @@ type AnalyticsData = {
     branchId: string
     branchName: string
     visits: number
+    opCount?: number
+    treatmentRevenue?: number
+    opRevenue?: number
     revenue: number
   }[]
 }
@@ -79,72 +96,102 @@ function Analytics() {
   const [error, setError] =
     useState("")
 
-  const loadAnalytics =
-    async () => {
+  const [branchVersion, setBranchVersion] =
+    useState(0)
+
+  const [branches, setBranches] =
+    useState(getCachedBranches())
+
+  // Listen for branch changes across the application
+  useEffect(() => {
+    const handleBranchChange = () => {
+      setBranchVersion((v) => v + 1)
+      setBranches(getCachedBranches())
+    }
+
+    window.addEventListener("saadhana_branch_changed", handleBranchChange)
+    window.addEventListener("storage", handleBranchChange)
+
+    return () => {
+      window.removeEventListener("saadhana_branch_changed", handleBranchChange)
+      window.removeEventListener("storage", handleBranchChange)
+    }
+  }, [])
+
+  // Ensure branches cache is populated
+  useEffect(() => {
+    async function loadBranches() {
+      if (branches.length === 0) {
+        try {
+          const res = await branchesApi.getAll()
+          if (res.success && Array.isArray(res.branches)) {
+            setCachedBranches(res.branches)
+            setBranches(res.branches)
+          }
+        } catch (e) {
+          console.error("Failed to fetch branches in analytics", e)
+        }
+      }
+    }
+    loadBranches()
+  }, [branches.length])
+
+  const user = getStoredUser()
+  const activeBranchId = getSelectedBranchId()
+  const isMaster = user?.role === "MASTER_DOCTOR"
+
+  const currentBranchName = useMemo(() => {
+    if (isMaster) {
+      if (!activeBranchId) {
+        return "All Branches (Consolidated Clinic Network)"
+      }
+      const b = branches.find((branch) => branch.id === activeBranchId)
+      return b ? `${b.name} (${b.branchCode})` : "Selected Branch"
+    }
+    const assignedId = user?.branchId || activeBranchId
+    const b = branches.find((branch) => branch.id === assignedId)
+    return b ? `${b.name} (${b.branchCode})` : "Assigned Branch"
+  }, [isMaster, activeBranchId, branches, user?.branchId])
+
+  const fetchAnalytics = useCallback(
+    async (fromDate = from, toDate = to) => {
+      if (fromDate > toDate) {
+        setError("Start date ('from') cannot be after end date ('to')")
+        return
+      }
+
       try {
         setLoading(true)
         setError("")
 
-        const storedUser =
-          localStorage.getItem(
-            "saadhana_user",
-          )
-
-        let branchId = ""
-
-        if (storedUser) {
-          const user =
-            JSON.parse(storedUser)
-
-          branchId =
-            user.branchId || ""
-        }
-
-        const query =
-          new URLSearchParams()
-
-        query.set("from", from)
-        query.set("to", to)
-
-        if (branchId) {
-          query.set(
-            "branchId",
-            branchId,
-          )
-        }
-
-        const response =
-          await fetch(
-            `${API}/api/analytics?${query.toString()}`,
-          )
+        const branchId = getSelectedBranchId()
 
         const result =
-          await response.json()
+          await analyticsApi.getAnalytics({
+            from: fromDate,
+            to: toDate,
+            branchId: branchId || undefined,
+          })
 
-        if (!response.ok) {
-          throw new Error(
-            result.message ||
-              "Failed to load analytics",
-          )
-        }
-
-        setData(result)
-      } catch (error) {
-        console.error(error)
+        setData(result as any)
+      } catch (err) {
+        console.error(err)
 
         setError(
-          error instanceof Error
-            ? error.message
+          err instanceof Error
+            ? err.message
             : "Failed to load analytics",
         )
       } finally {
         setLoading(false)
       }
-    }
+    },
+    [from, to],
+  )
 
   useEffect(() => {
-    loadAnalytics()
-  }, [])
+    fetchAnalytics()
+  }, [branchVersion])
 
   const summary =
     data?.summary
@@ -191,7 +238,7 @@ function Analytics() {
 
           <button
             type="button"
-            onClick={loadAnalytics}
+            onClick={() => fetchAnalytics(from, to)}
             className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
           >
             Apply
@@ -199,6 +246,31 @@ function Analytics() {
 
         </div>
 
+      </div>
+
+      {/* CURRENT ACCESS BANNER */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-100 bg-blue-50/60 px-5 py-3.5 text-sm text-blue-900 dark:border-blue-900/40 dark:bg-blue-950/20 dark:text-blue-200">
+        <div className="flex items-center gap-2.5">
+          <Building2 size={18} className="text-blue-600 dark:text-blue-400" />
+          <span>
+            Current Access:{" "}
+            <strong className="font-semibold text-blue-950 dark:text-white">
+              {currentBranchName}
+            </strong>
+          </span>
+          <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-700 dark:bg-blue-900/50 dark:text-blue-300">
+            {isMaster
+              ? activeBranchId
+                ? "Filtered Branch"
+                : "All Branches"
+              : "Branch Doctor"}
+          </span>
+        </div>
+        <div className="text-xs text-blue-700 dark:text-blue-300">
+          {isMaster && !activeBranchId
+            ? "Consolidated across all clinic locations"
+            : "Data scoped to this facility"}
+        </div>
       </div>
 
       {error && (
@@ -257,6 +329,11 @@ function Analytics() {
                   summary?.totalRevenue ||
                     0,
                 ).toFixed(2)}`
+          }
+          subtitle={
+            loading
+              ? undefined
+              : `₹${Number(summary?.treatmentRevenue || 0).toFixed(0)} visits + ₹${Number(summary?.opRevenue || 0).toFixed(0)} OP`
           }
           icon={IndianRupee}
         />
@@ -325,8 +402,29 @@ function Analytics() {
 
             <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
 
-              {data?.dailyStats.map(
-                (day) => (
+              {loading ? (
+                <tr>
+                  <td
+                    colSpan={5}
+                    className="py-12 text-center text-sm text-slate-500 dark:text-slate-400"
+                  >
+                    <div className="flex items-center justify-center gap-2">
+                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
+                      Loading daily statistics...
+                    </div>
+                  </td>
+                </tr>
+              ) : !data?.dailyStats || data.dailyStats.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={5}
+                    className="py-12 text-center text-sm text-slate-500 dark:text-slate-400"
+                  >
+                    No activity recorded for the selected date range.
+                  </td>
+                </tr>
+              ) : (
+                data.dailyStats.map((day) => (
                   <tr
                     key={day.date}
                     className="text-slate-700 dark:text-slate-300"
@@ -358,14 +456,22 @@ function Analytics() {
                     </td>
 
                     <td className="px-5 py-4 font-semibold">
-                      ₹
-                      {day.revenue.toFixed(
-                        2,
+                      <div>
+                        ₹
+                        {day.revenue.toFixed(
+                          2,
+                        )}
+                      </div>
+                      {(day.treatmentRevenue !== undefined ||
+                        day.opRevenue !== undefined) && (
+                        <div className="text-[11px] font-normal text-slate-400">
+                          ₹{Number(day.treatmentRevenue || 0).toFixed(0)} visits + ₹{Number(day.opRevenue || 0).toFixed(0)} OP
+                        </div>
                       )}
                     </td>
 
                   </tr>
-                ),
+                ))
               )}
 
             </tbody>
@@ -447,6 +553,7 @@ function Analytics() {
 
                       <p className="mt-1 text-xs text-slate-500">
                         {branch.visits} visits
+                        {branch.opCount !== undefined ? ` • ${branch.opCount} OP` : ""}
                       </p>
                     </div>
 
@@ -479,10 +586,12 @@ function Analytics() {
 function Metric({
   title,
   value,
+  subtitle,
   icon: Icon,
 }: {
   title: string
   value: string
+  subtitle?: string
   icon: typeof Users
 }) {
   return (
@@ -498,6 +607,12 @@ function Metric({
           <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
             {value}
           </p>
+
+          {subtitle && (
+            <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
+              {subtitle}
+            </p>
+          )}
         </div>
 
         <div className="rounded-xl bg-blue-50 p-3 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400">

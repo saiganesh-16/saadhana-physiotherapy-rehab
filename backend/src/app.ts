@@ -12,11 +12,15 @@ import patientReportRoutes from "./routes/patientReport.routes"
 import dashboardRoutes from "./routes/dashboard.routes"
 import analyticsRoutes from "./routes/analytics.routes"
 import branchRoutes from "./routes/branch.routes"
+import appointmentRoutes from "./routes/appointment.routes"
+import visitRoutes from "./routes/visit.routes"
+import revenueRoutes from "./routes/revenue.routes"
+import cmsRoutes from "./routes/cms.routes"
+import { CMS_UPLOADS_DIR } from "./services/cms.service"
 
 const app = express()
 
 app.use(helmet())
-app.use("/api/branches", branchRoutes)
 
 app.use(
   cors({
@@ -33,6 +37,7 @@ app.use(
       "GET",
       "POST",
       "PUT",
+      "PATCH",
       "DELETE",
       "OPTIONS",
     ],
@@ -44,6 +49,9 @@ app.use(
   }),
 )
 
+// Allow up to ~4MB base64 image payloads exclusively on Master-Doctor CMS upload
+app.use("/api/cms/upload", express.json({ limit: "7mb" }))
+
 app.use(express.json())
 app.use(
   express.urlencoded({
@@ -51,9 +59,24 @@ app.use(
   }),
 )
 
+// Serve only public CMS images under /uploads/cms (never patient diagnostic reports)
+app.use(
+  "/uploads/cms",
+  (_req, res, next) => {
+    res.setHeader("Cross-Origin-Resource-Policy", "cross-origin")
+    next()
+  },
+  express.static(CMS_UPLOADS_DIR),
+)
+
 /* =========================================================
    ROUTES
    ========================================================= */
+
+app.use(
+  "/api/branches",
+  branchRoutes,
+)
 
 app.use(
   "/api/auth",
@@ -88,6 +111,26 @@ app.use(
 app.use(
   "/api/analytics",
   analyticsRoutes,
+)
+
+app.use(
+  "/api/appointments",
+  appointmentRoutes,
+)
+
+app.use(
+  "/api/visits",
+  visitRoutes,
+)
+
+app.use(
+  "/api/revenue",
+  revenueRoutes,
+)
+
+app.use(
+  "/api/cms",
+  cmsRoutes,
 )
 
 /* =========================================================

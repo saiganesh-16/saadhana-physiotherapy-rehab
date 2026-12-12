@@ -62,6 +62,31 @@ export type Doctor = Prisma.DoctorModel
  */
 export type Staff = Prisma.StaffModel
 /**
+ * Model StaffBranchAssignment
+ * 
+ */
+export type StaffBranchAssignment = Prisma.StaffBranchAssignmentModel
+/**
+ * Model StaffAttendance
+ * 
+ */
+export type StaffAttendance = Prisma.StaffAttendanceModel
+/**
+ * Model AttendanceAuditLog
+ * 
+ */
+export type AttendanceAuditLog = Prisma.AttendanceAuditLogModel
+/**
+ * Model ClinicHoliday
+ * 
+ */
+export type ClinicHoliday = Prisma.ClinicHolidayModel
+/**
+ * Model SecurityRateLimit
+ * 
+ */
+export type SecurityRateLimit = Prisma.SecurityRateLimitModel
+/**
  * Model Patient
  * 
  */

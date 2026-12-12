@@ -1,7 +1,33 @@
 import { Request, Response } from "express"
 import prisma from "../lib/prisma"
+import { AuthenticatedRequest } from "../middleware/auth.middleware"
 
 const INDIA_OFFSET = "+05:30"
+const CLINIC_TIMEZONE = "Asia/Kolkata"
+
+function isValidCalendarDate(dateString: string): boolean {
+  if (typeof dateString !== "string") return false
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateString.trim())
+  if (!match) return false
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  if (month < 1 || month > 12) return false
+  if (day < 1 || day > 31) return false
+  const date = new Date(year, month - 1, day)
+  return (
+    date.getFullYear() === year &&
+    date.getMonth() === month - 1 &&
+    date.getDate() === day
+  )
+}
+
+const istDateFormatter = new Intl.DateTimeFormat("en-US", {
+  timeZone: CLINIC_TIMEZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+})
 
 function startOfDay(dateString: string) {
   return new Date(
@@ -10,15 +36,16 @@ function startOfDay(dateString: string) {
 }
 
 function nextDay(date: Date) {
-  const result = new Date(date)
-  result.setDate(result.getDate() + 1)
-  return result
+  return new Date(date.getTime() + 24 * 60 * 60 * 1000)
 }
 
-function formatDate(date: Date) {
-  return date
-    .toISOString()
-    .slice(0, 10)
+function formatDate(date: Date): string {
+  const parts = istDateFormatter.formatToParts(date)
+  const year = parts.find((p) => p.type === "year")?.value
+  const month = parts.find((p) => p.type === "month")?.value
+  const day = parts.find((p) => p.type === "day")?.value
+
+  return `${year}-${month}-${day}`
 }
 
 export const getAnalytics = async (
@@ -26,20 +53,107 @@ export const getAnalytics = async (
   res: Response,
 ) => {
   try {
-    const from = String(
-      req.query.from ||
-        new Date()
-          .toISOString()
-          .slice(0, 10),
-    )
+    const authReq = req as AuthenticatedRequest
 
-    const to = String(
-      req.query.to || from,
-    )
+    if (!authReq.user) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required",
+      })
+    }
 
-    const branchId = req.query.branchId
-      ? String(req.query.branchId)
-      : undefined
+    let from = formatDate(new Date())
+    let to = from
+
+    if (req.query.from !== undefined) {
+      const rawFrom = String(req.query.from).trim()
+      if (!isValidCalendarDate(rawFrom)) {
+        return res.status(400).json({
+          success: false,
+          message: "Valid 'from' date in YYYY-MM-DD format is required",
+        })
+      }
+      from = rawFrom
+    }
+
+    if (req.query.to !== undefined) {
+      const rawTo = String(req.query.to).trim()
+      if (!isValidCalendarDate(rawTo)) {
+        return res.status(400).json({
+          success: false,
+          message: "Valid 'to' date in YYYY-MM-DD format is required",
+        })
+      }
+      to = rawTo
+    } else {
+      to = from
+    }
+
+    if (from > to) {
+      return res.status(400).json({
+        success: false,
+        message: "'from' date cannot be after 'to' date",
+      })
+    }
+
+    const rawBranchParam = req.query.branchId
+      ? String(req.query.branchId).trim()
+      : ""
+
+    let selectedBranchId: string | undefined =
+      rawBranchParam && rawBranchParam.toUpperCase() !== "ALL"
+        ? rawBranchParam
+        : undefined
+
+    if (authReq.user.role !== "MASTER_DOCTOR") {
+      if (!authReq.user.branchId) {
+        return res.status(403).json({
+          success: false,
+          message: "Your account is not assigned to a branch",
+        })
+      }
+
+      if (rawBranchParam && rawBranchParam !== authReq.user.branchId) {
+        return res.status(403).json({
+          success: false,
+          message: "You do not have access to this branch",
+        })
+      }
+
+      selectedBranchId = authReq.user.branchId
+    }
+
+    const baseBranchWhere = selectedBranchId
+      ? { branchId: selectedBranchId }
+      : {}
+
+    const [earliestVisitAgg, earliestOpAgg] = await Promise.all([
+      prisma.patientVisit.aggregate({
+        where: baseBranchWhere,
+        _min: { visitDate: true },
+      }),
+      prisma.oPRecord.aggregate({
+        where: baseBranchWhere,
+        _min: { opDate: true },
+      }),
+    ])
+
+    const minTimestamps: number[] = []
+    if (earliestVisitAgg._min.visitDate) {
+      minTimestamps.push(earliestVisitAgg._min.visitDate.getTime())
+    }
+    if (earliestOpAgg._min.opDate) {
+      minTimestamps.push(earliestOpAgg._min.opDate.getTime())
+    }
+
+    const earliestDate =
+      minTimestamps.length > 0
+        ? formatDate(new Date(Math.min(...minTimestamps)))
+        : null
+    const earliestMonth = earliestDate ? earliestDate.slice(0, 7) : null
+
+    const currentDate = formatDate(new Date())
+    const currentMonth = currentDate.slice(0, 7)
 
     const start = startOfDay(from)
 
@@ -61,9 +175,9 @@ export const getAnalytics = async (
       },
     }
 
-    if (branchId) {
-      visitWhere.branchId = branchId
-      opWhere.branchId = branchId
+    if (selectedBranchId) {
+      visitWhere.branchId = selectedBranchId
+      opWhere.branchId = selectedBranchId
     }
 
     const visits =
@@ -99,19 +213,26 @@ export const getAnalytics = async (
         },
       })
 
-    const totalRevenue =
+    const treatmentRevenue =
       visits.reduce(
         (sum, visit) =>
           sum + Number(visit.amount || 0),
         0,
       )
 
-    const uniquePatients =
-      new Set(
-        visits.map(
-          (visit) => visit.patientId,
-        ),
+    const opRevenue =
+      opRecords.reduce(
+        (sum, op) =>
+          sum + Number(op.amount || 0),
+        0,
       )
+
+    const totalRevenue = treatmentRevenue + opRevenue
+
+    const allPatientIds = new Set([
+      ...visits.map((visit) => visit.patientId),
+      ...opRecords.map((op) => op.patientId),
+    ])
 
     /*
      * Treatment statistics
@@ -186,6 +307,8 @@ export const getAnalytics = async (
           date: string
           visits: number
           patients: Set<string>
+          treatmentRevenue: number
+          opRevenue: number
           revenue: number
           op: number
         }
@@ -200,6 +323,8 @@ export const getAnalytics = async (
         date: key,
         visits: 0,
         patients: new Set(),
+        treatmentRevenue: 0,
+        opRevenue: 0,
         revenue: 0,
         op: 0,
       })
@@ -220,13 +345,16 @@ export const getAnalytics = async (
         continue
       }
 
+      const vAmt = Number(
+        visit.amount || 0,
+      )
+
       day.visits += 1
       day.patients.add(
         visit.patientId,
       )
-      day.revenue += Number(
-        visit.amount || 0,
-      )
+      day.treatmentRevenue += vAmt
+      day.revenue += vAmt
     }
 
     for (const op of opRecords) {
@@ -239,7 +367,13 @@ export const getAnalytics = async (
         dailyMap.get(key)
 
       if (day) {
+        const opAmt = Number(
+          op.amount || 0,
+        )
         day.op += 1
+        day.patients.add(op.patientId)
+        day.opRevenue += opAmt
+        day.revenue += opAmt
       }
     }
 
@@ -251,6 +385,8 @@ export const getAnalytics = async (
         visits: day.visits,
         patients:
           day.patients.size,
+        treatmentRevenue: day.treatmentRevenue,
+        opRevenue: day.opRevenue,
         revenue: day.revenue,
         op: day.op,
       }))
@@ -265,6 +401,9 @@ export const getAnalytics = async (
           branchId: string
           branchName: string
           visits: number
+          opCount: number
+          treatmentRevenue: number
+          opRevenue: number
           revenue: number
         }
       >()
@@ -273,25 +412,58 @@ export const getAnalytics = async (
       const branchKey =
         visit.branchId
 
-      const current =
+      let current =
         branchMap.get(branchKey)
 
-      if (current) {
-        current.visits += 1
-        current.revenue += Number(
-          visit.amount || 0,
-        )
-      } else {
-        branchMap.set(branchKey, {
+      if (!current) {
+        current = {
           branchId: branchKey,
           branchName:
             visit.branch.name,
-          visits: 1,
-          revenue: Number(
-            visit.amount || 0,
-          ),
-        })
+          visits: 0,
+          opCount: 0,
+          treatmentRevenue: 0,
+          opRevenue: 0,
+          revenue: 0,
+        }
+        branchMap.set(branchKey, current)
       }
+
+      const vAmt = Number(
+        visit.amount || 0,
+      )
+      current.visits += 1
+      current.treatmentRevenue += vAmt
+      current.revenue += vAmt
+    }
+
+    for (const op of opRecords) {
+      const branchKey =
+        op.branchId
+
+      let current =
+        branchMap.get(branchKey)
+
+      if (!current) {
+        current = {
+          branchId: branchKey,
+          branchName:
+            op.branch.name,
+          visits: 0,
+          opCount: 0,
+          treatmentRevenue: 0,
+          opRevenue: 0,
+          revenue: 0,
+        }
+        branchMap.set(branchKey, current)
+      }
+
+      const opAmt = Number(
+        op.amount || 0,
+      )
+      current.opCount += 1
+      current.opRevenue += opAmt
+      current.revenue += opAmt
     }
 
     return res.json({
@@ -302,15 +474,26 @@ export const getAnalytics = async (
         to,
       },
 
+      earliestDate,
+      earliestMonth,
+      currentDate,
+      currentMonth,
+
+      branchId: selectedBranchId || null,
+
       summary: {
         totalPatients:
-          uniquePatients.size,
+          allPatientIds.size,
 
         totalVisits:
           visits.length,
 
         totalOP:
           opRecords.length,
+
+        treatmentRevenue,
+
+        opRevenue,
 
         totalRevenue,
 

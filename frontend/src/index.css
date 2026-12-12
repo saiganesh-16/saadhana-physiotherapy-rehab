@@ -1,5 +1,20 @@
-@custom-variant dark (&:where(.dark, .dark *));
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
 html,
 body,
 #root {
@@ -14,7 +29,7 @@ body {
 
 .dark,
 .dark body {
-  background: #020617;
+  background: #040b1a;
   color: #f8fafc;
 }
 

@@ -605,14 +605,6 @@ export type PatientUncheckedUpdateManyWithoutRegisteredBranchNestedInput = {
   deleteMany?: Prisma.PatientScalarWhereInput | Prisma.PatientScalarWhereInput[]
 }
 
-export type IntFieldUpdateOperationsInput = {
-  set?: number
-  increment?: number
-  decrement?: number
-  multiply?: number
-  divide?: number
-}
-
 export type PatientCreateNestedOneWithoutVisitsInput = {
   create?: Prisma.XOR<Prisma.PatientCreateWithoutVisitsInput, Prisma.PatientUncheckedCreateWithoutVisitsInput>
   connectOrCreate?: Prisma.PatientCreateOrConnectWithoutVisitsInput

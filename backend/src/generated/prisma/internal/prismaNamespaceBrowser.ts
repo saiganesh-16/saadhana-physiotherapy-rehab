@@ -55,6 +55,11 @@ export const ModelName = {
   User: 'User',
   Doctor: 'Doctor',
   Staff: 'Staff',
+  StaffBranchAssignment: 'StaffBranchAssignment',
+  StaffAttendance: 'StaffAttendance',
+  AttendanceAuditLog: 'AttendanceAuditLog',
+  ClinicHoliday: 'ClinicHoliday',
+  SecurityRateLimit: 'SecurityRateLimit',
   Patient: 'Patient',
   PatientSequence: 'PatientSequence',
   BranchPatientSequence: 'BranchPatientSequence',
@@ -105,6 +110,14 @@ export const UserScalarFieldEnum = {
   passwordHash: 'passwordHash',
   role: 'role',
   isActive: 'isActive',
+  mustChangePassword: 'mustChangePassword',
+  tokenVersion: 'tokenVersion',
+  passwordChangedAt: 'passwordChangedAt',
+  emailVerifiedAt: 'emailVerifiedAt',
+  passwordResetTokenHash: 'passwordResetTokenHash',
+  passwordResetExpiresAt: 'passwordResetExpiresAt',
+  emailVerificationTokenHash: 'emailVerificationTokenHash',
+  emailVerificationExpiresAt: 'emailVerificationExpiresAt',
   branchId: 'branchId',
   doctorId: 'doctorId',
   staffId: 'staffId',
@@ -137,6 +150,7 @@ export const StaffScalarFieldEnum = {
   id: 'id',
   staffNumber: 'staffNumber',
   name: 'name',
+  designation: 'designation',
   age: 'age',
   gender: 'gender',
   experience: 'experience',
@@ -148,6 +162,80 @@ export const StaffScalarFieldEnum = {
 } as const
 
 export type StaffScalarFieldEnum = (typeof StaffScalarFieldEnum)[keyof typeof StaffScalarFieldEnum]
+
+
+export const StaffBranchAssignmentScalarFieldEnum = {
+  id: 'id',
+  staffId: 'staffId',
+  branchId: 'branchId',
+  effectiveFrom: 'effectiveFrom',
+  effectiveTo: 'effectiveTo',
+  isCurrent: 'isCurrent',
+  notes: 'notes',
+  assignedById: 'assignedById',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type StaffBranchAssignmentScalarFieldEnum = (typeof StaffBranchAssignmentScalarFieldEnum)[keyof typeof StaffBranchAssignmentScalarFieldEnum]
+
+
+export const StaffAttendanceScalarFieldEnum = {
+  id: 'id',
+  assignmentId: 'assignmentId',
+  staffId: 'staffId',
+  branchId: 'branchId',
+  date: 'date',
+  status: 'status',
+  checkInTime: 'checkInTime',
+  checkOutTime: 'checkOutTime',
+  notes: 'notes',
+  markedById: 'markedById',
+  updatedById: 'updatedById',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type StaffAttendanceScalarFieldEnum = (typeof StaffAttendanceScalarFieldEnum)[keyof typeof StaffAttendanceScalarFieldEnum]
+
+
+export const AttendanceAuditLogScalarFieldEnum = {
+  id: 'id',
+  attendanceId: 'attendanceId',
+  staffId: 'staffId',
+  changedById: 'changedById',
+  previousState: 'previousState',
+  newState: 'newState',
+  changedFields: 'changedFields',
+  reason: 'reason',
+  createdAt: 'createdAt'
+} as const
+
+export type AttendanceAuditLogScalarFieldEnum = (typeof AttendanceAuditLogScalarFieldEnum)[keyof typeof AttendanceAuditLogScalarFieldEnum]
+
+
+export const ClinicHolidayScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  date: 'date',
+  branchId: 'branchId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ClinicHolidayScalarFieldEnum = (typeof ClinicHolidayScalarFieldEnum)[keyof typeof ClinicHolidayScalarFieldEnum]
+
+
+export const SecurityRateLimitScalarFieldEnum = {
+  id: 'id',
+  key: 'key',
+  attempts: 'attempts',
+  expiresAt: 'expiresAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type SecurityRateLimitScalarFieldEnum = (typeof SecurityRateLimitScalarFieldEnum)[keyof typeof SecurityRateLimitScalarFieldEnum]
 
 
 export const PatientScalarFieldEnum = {
@@ -286,6 +374,13 @@ export const SortOrder = {
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
 
 
+export const JsonNullValueInput = {
+  JsonNull: JsonNull
+} as const
+
+export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
+
+
 export const QueryMode = {
   default: 'default',
   insensitive: 'insensitive'
@@ -300,4 +395,13 @@ export const NullsOrder = {
 } as const
 
 export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
+
+
+export const JsonNullValueFilter = {
+  DbNull: DbNull,
+  JsonNull: JsonNull,
+  AnyNull: AnyNull
+} as const
+
+export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
 

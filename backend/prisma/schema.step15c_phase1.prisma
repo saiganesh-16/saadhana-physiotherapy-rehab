@@ -1,0 +1,440 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  MASTER_DOCTOR
+  BRANCH_DOCTOR
+  STAFF_LEADER
+  STAFF
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  RESCHEDULE
+  CANCELLED
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  HALF_DAY
+  ON_LEAVE
+}
+
+model Branch {
+  id          String   @id @default(cuid())
+  branchCode  String   @unique
+  name        String   @unique
+  address     String?
+  phone       String?
+  mapUrl      String?
+  openingTime       String?
+  closingTime       String?
+  weeklyClosureDays Int[]    @default([])
+  isActive          Boolean  @default(true)
+
+  doctors           Doctor[]
+  staff             Staff[]
+  users             User[]
+  branchAssignments StaffBranchAssignment[]
+  attendances       StaffAttendance[]
+  holidays          ClinicHoliday[]
+  transfersFrom     StaffTransferAuditLog[] @relation("TransferFromBranch")
+  transfersTo       StaffTransferAuditLog[] @relation("TransferToBranch")
+
+  registeredPatients Patient[]
+  patientSequence    BranchPatientSequence?
+
+  visits        PatientVisit[]
+  appointments  Appointment[]
+  opRecords     OPRecord[]
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model User {
+  id                         String    @id @default(cuid())
+  username                   String    @unique
+  passwordHash               String
+  role                       Role
+  isActive                   Boolean   @default(true)
+
+  mustChangePassword         Boolean   @default(false)
+  tokenVersion               Int       @default(1)
+  passwordChangedAt          DateTime?
+  emailVerifiedAt            DateTime?
+
+  passwordResetTokenHash     String?   @unique
+  passwordResetExpiresAt     DateTime?
+
+  emailVerificationTokenHash String?   @unique
+  emailVerificationExpiresAt DateTime?
+
+  branchId                   String?
+  branch                     Branch?   @relation(fields: [branchId], references: [id])
+
+  doctorId                   String?   @unique
+  doctor                     Doctor?   @relation(fields: [doctorId], references: [id])
+
+  staffId                    String?   @unique
+  staff                      Staff?    @relation(fields: [staffId], references: [id])
+
+  markedAttendances          StaffAttendance[]       @relation("AttendanceMarkedBy")
+  updatedAttendances         StaffAttendance[]       @relation("AttendanceUpdatedBy")
+  auditCorrections           AttendanceAuditLog[]    @relation("AuditChangedBy")
+  createdAssignments         StaffBranchAssignment[] @relation("AssignmentCreatedBy")
+  transferAuditActions       StaffTransferAuditLog[] @relation("TransferPerformedBy")
+
+  createdAt                  DateTime  @default(now())
+  updatedAt                  DateTime  @updatedAt
+}
+
+model Doctor {
+  id             String   @id @default(cuid())
+  doctorNumber   String   @unique
+  name           String
+  qualification  String?
+  specialization String?
+  registrationNo String?
+  phone          String?
+  isMaster       Boolean  @default(false)
+  isActive       Boolean  @default(true)
+
+  branchId       String?
+  branch         Branch?  @relation(fields: [branchId], references: [id])
+
+  user           User?
+
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Staff {
+  id            String   @id @default(cuid())
+  staffNumber   String   @unique
+  name          String
+  designation   String?  @default("Physiotherapy Staff")
+  age           Int?
+  gender        String?
+  experience    String?
+  phone         String?
+  isActive      Boolean  @default(true)
+
+  branchId      String
+  branch        Branch   @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  user          User?
+
+  assignments       StaffBranchAssignment[]
+  attendances       StaffAttendance[]
+  auditLogs         AttendanceAuditLog[]
+  transferAuditLogs StaffTransferAuditLog[]
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([branchId])
+  @@index([isActive])
+}
+
+model StaffBranchAssignment {
+  id                String                  @id @default(cuid())
+  staffId           String
+  branchId          String
+  effectiveFrom     DateTime                @db.Date
+  effectiveTo       DateTime?               @db.Date
+  isCurrent         Boolean                 @default(true)
+  isCancelled       Boolean                 @default(false)
+  notes             String?
+  assignedById      String?
+
+  staff             Staff                   @relation(fields: [staffId], references: [id], onDelete: Restrict)
+  branch            Branch                  @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  assignedBy        User?                   @relation("AssignmentCreatedBy", fields: [assignedById], references: [id], onDelete: SetNull)
+
+  attendances       StaffAttendance[]
+  transferAuditLogs StaffTransferAuditLog[]
+
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
+
+  @@unique([id, staffId, branchId])
+  @@index([staffId, isCurrent])
+  @@index([branchId])
+  @@index([effectiveFrom, effectiveTo])
+  @@index([isCancelled])
+}
+
+model StaffAttendance {
+  id           String           @id @default(cuid())
+  assignmentId String
+  staffId      String
+  branchId     String
+  date         DateTime         @db.Date
+  status       AttendanceStatus
+  checkInTime  String?
+  checkOutTime String?
+  notes        String?
+
+  markedById   String?
+  updatedById  String?
+
+  assignment   StaffBranchAssignment @relation(fields: [assignmentId, staffId, branchId], references: [id, staffId, branchId], onDelete: Restrict)
+  staff        Staff                 @relation(fields: [staffId], references: [id], onDelete: Restrict)
+  branch       Branch                @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  markedBy     User?                 @relation("AttendanceMarkedBy", fields: [markedById], references: [id], onDelete: SetNull)
+  updatedBy    User?                 @relation("AttendanceUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  auditLogs    AttendanceAuditLog[]
+
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  @@unique([staffId, date])
+  @@unique([id, staffId])
+  @@index([branchId, date])
+  @@index([date])
+  @@index([staffId])
+  @@index([assignmentId])
+}
+
+model AttendanceAuditLog {
+  id             String           @id @default(cuid())
+  attendanceId   String
+  staffId        String
+  changedById    String?
+  previousState  Json
+  newState       Json
+  changedFields  String[]
+  reason         String
+  createdAt      DateTime         @default(now())
+
+  attendance     StaffAttendance  @relation(fields: [attendanceId, staffId], references: [id, staffId], onDelete: Restrict)
+  staff          Staff            @relation(fields: [staffId], references: [id], onDelete: Restrict)
+  changedBy      User?            @relation("AuditChangedBy", fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([attendanceId])
+  @@index([staffId])
+  @@index([createdAt])
+}
+
+model ClinicHoliday {
+  id        String   @id @default(cuid())
+  name      String
+  date      DateTime @db.Date
+  branchId  String?
+  branch    Branch?  @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([date])
+  @@index([branchId])
+}
+
+model SecurityRateLimit {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  attempts  Int      @default(1)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([expiresAt])
+}
+
+model Patient {
+  id                 String   @id @default(cuid())
+  patientNumber      String   @unique
+  name               String
+  age                Int
+  gender             String
+  phone              String
+  place              String?
+  problem            String?
+  doctorReferral     String?
+  registeredBranchId String?
+  registeredBranch   Branch?  @relation(fields: [registeredBranchId], references: [id], onDelete: Restrict)
+  isActive           Boolean  @default(true)
+  registeredAt       DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  visits             PatientVisit[]
+  opRecords          OPRecord[]
+  reports            PatientReport[]
+}
+
+model PatientSequence {
+  id         String @id
+  nextNumber Int
+}
+
+model BranchPatientSequence {
+  id         String   @id @default(cuid())
+  branchId   String   @unique
+  nextNumber Int      @default(1)
+  branch     Branch   @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Treatment {
+  id           String   @id @default(cuid())
+  name         String   @unique
+  defaultPrice Decimal  @db.Decimal(10, 2)
+  isActive     Boolean  @default(true)
+
+  visitTreatments PatientVisitTreatment[]
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model PatientVisit {
+  id            String   @id @default(cuid())
+  patientId     String
+  branchId      String
+  visitDate     DateTime @default(now())
+  treatments    String
+  amount        Float
+  notes         String?
+
+  patient       Patient  @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  branch        Branch   @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  visitTreatments PatientVisitTreatment[]
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([patientId])
+  @@index([branchId])
+  @@index([visitDate])
+}
+
+model PatientVisitTreatment {
+  id          String   @id @default(cuid())
+  visitId     String
+  treatmentId String
+  unitPrice   Decimal  @db.Decimal(10, 2)
+
+  visit       PatientVisit @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  treatment   Treatment   @relation(fields: [treatmentId], references: [id], onDelete: Restrict)
+
+  createdAt   DateTime @default(now())
+
+  @@unique([visitId, treatmentId])
+  @@index([visitId])
+  @@index([treatmentId])
+}
+
+model OPRecord {
+  id             String   @id @default(cuid())
+  patientId      String
+  branchId       String
+  opDate         DateTime @default(now())
+  problem        String?
+  doctorReferral String?
+  notes          String?
+  amount         Float    @default(0)
+
+  patient        Patient  @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  branch         Branch   @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([patientId])
+  @@index([opDate])
+  @@index([branchId])
+}
+
+model Appointment {
+  id                String            @id @default(cuid())
+  appointmentNumber String            @unique
+  patientName       String
+  age               Int?
+  gender            String?
+  phone             String
+  branchId          String
+  preferredDate     DateTime
+  preferredTime     String
+  doctorReferral    String?
+  reason            String?
+  status            AppointmentStatus @default(PENDING)
+  staffNotes        String?
+
+  branch            Branch            @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  @@index([branchId])
+  @@index([preferredDate])
+  @@index([status])
+}
+
+model PatientReport {
+  id           String   @id @default(cuid())
+  patientId    String
+  originalName String
+  storedName   String
+  mimeType     String
+  fileSize     Int
+  filePath     String
+
+  patient      Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([patientId])
+}
+
+enum TransferAuditAction {
+  SCHEDULED
+  ACTIVATED
+  CANCELLED
+  RESCHEDULED
+}
+
+enum TransferActorType {
+  USER
+  SYSTEM
+}
+
+model StaffTransferAuditLog {
+  id                     String              @id @default(cuid())
+  staffId                String
+  assignmentId           String
+  fromBranchId           String
+  toBranchId             String
+  scheduledEffectiveDate DateTime            @db.Date
+  previousEffectiveDate  DateTime?           @db.Date
+  action                 TransferAuditAction
+  actorType              TransferActorType   @default(USER)
+  reason                 String
+  performedById          String?
+  createdAt              DateTime            @default(now())
+
+  staff                  Staff                 @relation(fields: [staffId], references: [id], onDelete: Restrict)
+  fromBranch             Branch                @relation("TransferFromBranch", fields: [fromBranchId], references: [id], onDelete: Restrict)
+  toBranch               Branch                @relation("TransferToBranch", fields: [toBranchId], references: [id], onDelete: Restrict)
+  performedBy            User?                 @relation("TransferPerformedBy", fields: [performedById], references: [id], onDelete: SetNull)
+
+  assignment             StaffBranchAssignment @relation(fields: [assignmentId, staffId, toBranchId], references: [id, staffId, branchId], onDelete: Restrict)
+
+  @@index([staffId])
+  @@index([assignmentId])
+  @@index([createdAt])
+  @@index([action])
+  @@index([actorType])
+}

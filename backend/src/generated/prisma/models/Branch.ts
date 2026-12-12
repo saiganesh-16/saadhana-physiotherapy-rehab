@@ -233,6 +233,9 @@ export type BranchWhereInput = {
   doctors?: Prisma.DoctorListRelationFilter
   staff?: Prisma.StaffListRelationFilter
   users?: Prisma.UserListRelationFilter
+  branchAssignments?: Prisma.StaffBranchAssignmentListRelationFilter
+  attendances?: Prisma.StaffAttendanceListRelationFilter
+  holidays?: Prisma.ClinicHolidayListRelationFilter
   registeredPatients?: Prisma.PatientListRelationFilter
   patientSequence?: Prisma.XOR<Prisma.BranchPatientSequenceNullableScalarRelationFilter, Prisma.BranchPatientSequenceWhereInput> | null
   visits?: Prisma.PatientVisitListRelationFilter
@@ -255,6 +258,9 @@ export type BranchOrderByWithRelationInput = {
   doctors?: Prisma.DoctorOrderByRelationAggregateInput
   staff?: Prisma.StaffOrderByRelationAggregateInput
   users?: Prisma.UserOrderByRelationAggregateInput
+  branchAssignments?: Prisma.StaffBranchAssignmentOrderByRelationAggregateInput
+  attendances?: Prisma.StaffAttendanceOrderByRelationAggregateInput
+  holidays?: Prisma.ClinicHolidayOrderByRelationAggregateInput
   registeredPatients?: Prisma.PatientOrderByRelationAggregateInput
   patientSequence?: Prisma.BranchPatientSequenceOrderByWithRelationInput
   visits?: Prisma.PatientVisitOrderByRelationAggregateInput
@@ -280,6 +286,9 @@ export type BranchWhereUniqueInput = Prisma.AtLeast<{
   doctors?: Prisma.DoctorListRelationFilter
   staff?: Prisma.StaffListRelationFilter
   users?: Prisma.UserListRelationFilter
+  branchAssignments?: Prisma.StaffBranchAssignmentListRelationFilter
+  attendances?: Prisma.StaffAttendanceListRelationFilter
+  holidays?: Prisma.ClinicHolidayListRelationFilter
   registeredPatients?: Prisma.PatientListRelationFilter
   patientSequence?: Prisma.XOR<Prisma.BranchPatientSequenceNullableScalarRelationFilter, Prisma.BranchPatientSequenceWhereInput> | null
   visits?: Prisma.PatientVisitListRelationFilter
@@ -336,6 +345,9 @@ export type BranchCreateInput = {
   doctors?: Prisma.DoctorCreateNestedManyWithoutBranchInput
   staff?: Prisma.StaffCreateNestedManyWithoutBranchInput
   users?: Prisma.UserCreateNestedManyWithoutBranchInput
+  branchAssignments?: Prisma.StaffBranchAssignmentCreateNestedManyWithoutBranchInput
+  attendances?: Prisma.StaffAttendanceCreateNestedManyWithoutBranchInput
+  holidays?: Prisma.ClinicHolidayCreateNestedManyWithoutBranchInput
   registeredPatients?: Prisma.PatientCreateNestedManyWithoutRegisteredBranchInput
   patientSequence?: Prisma.BranchPatientSequenceCreateNestedOneWithoutBranchInput
   visits?: Prisma.PatientVisitCreateNestedManyWithoutBranchInput
@@ -358,6 +370,9 @@ export type BranchUncheckedCreateInput = {
   doctors?: Prisma.DoctorUncheckedCreateNestedManyWithoutBranchInput
   staff?: Prisma.StaffUncheckedCreateNestedManyWithoutBranchInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutBranchInput
+  branchAssignments?: Prisma.StaffBranchAssignmentUncheckedCreateNestedManyWithoutBranchInput
+  attendances?: Prisma.StaffAttendanceUncheckedCreateNestedManyWithoutBranchInput
+  holidays?: Prisma.ClinicHolidayUncheckedCreateNestedManyWithoutBranchInput
   registeredPatients?: Prisma.PatientUncheckedCreateNestedManyWithoutRegisteredBranchInput
   patientSequence?: Prisma.BranchPatientSequenceUncheckedCreateNestedOneWithoutBranchInput
   visits?: Prisma.PatientVisitUncheckedCreateNestedManyWithoutBranchInput
@@ -380,6 +395,9 @@ export type BranchUpdateInput = {
   doctors?: Prisma.DoctorUpdateManyWithoutBranchNestedInput
   staff?: Prisma.StaffUpdateManyWithoutBranchNestedInput
   users?: Prisma.UserUpdateManyWithoutBranchNestedInput
+  branchAssignments?: Prisma.StaffBranchAssignmentUpdateManyWithoutBranchNestedInput
+  attendances?: Prisma.StaffAttendanceUpdateManyWithoutBranchNestedInput
+  holidays?: Prisma.ClinicHolidayUpdateManyWithoutBranchNestedInput
   registeredPatients?: Prisma.PatientUpdateManyWithoutRegisteredBranchNestedInput
   patientSequence?: Prisma.BranchPatientSequenceUpdateOneWithoutBranchNestedInput
   visits?: Prisma.PatientVisitUpdateManyWithoutBranchNestedInput
@@ -402,6 +420,9 @@ export type BranchUncheckedUpdateInput = {
   doctors?: Prisma.DoctorUncheckedUpdateManyWithoutBranchNestedInput
   staff?: Prisma.StaffUncheckedUpdateManyWithoutBranchNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutBranchNestedInput
+  branchAssignments?: Prisma.StaffBranchAssignmentUncheckedUpdateManyWithoutBranchNestedInput
+  attendances?: Prisma.StaffAttendanceUncheckedUpdateManyWithoutBranchNestedInput
+  holidays?: Prisma.ClinicHolidayUncheckedUpdateManyWithoutBranchNestedInput
   registeredPatients?: Prisma.PatientUncheckedUpdateManyWithoutRegisteredBranchNestedInput
   patientSequence?: Prisma.BranchPatientSequenceUncheckedUpdateOneWithoutBranchNestedInput
   visits?: Prisma.PatientVisitUncheckedUpdateManyWithoutBranchNestedInput
@@ -565,6 +586,50 @@ export type BranchUpdateOneRequiredWithoutStaffNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.BranchUpdateToOneWithWhereWithoutStaffInput, Prisma.BranchUpdateWithoutStaffInput>, Prisma.BranchUncheckedUpdateWithoutStaffInput>
 }
 
+export type BranchCreateNestedOneWithoutBranchAssignmentsInput = {
+  create?: Prisma.XOR<Prisma.BranchCreateWithoutBranchAssignmentsInput, Prisma.BranchUncheckedCreateWithoutBranchAssignmentsInput>
+  connectOrCreate?: Prisma.BranchCreateOrConnectWithoutBranchAssignmentsInput
+  connect?: Prisma.BranchWhereUniqueInput
+}
+
+export type BranchUpdateOneRequiredWithoutBranchAssignmentsNestedInput = {
+  create?: Prisma.XOR<Prisma.BranchCreateWithoutBranchAssignmentsInput, Prisma.BranchUncheckedCreateWithoutBranchAssignmentsInput>
+  connectOrCreate?: Prisma.BranchCreateOrConnectWithoutBranchAssignmentsInput
+  upsert?: Prisma.BranchUpsertWithoutBranchAssignmentsInput
+  connect?: Prisma.BranchWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.BranchUpdateToOneWithWhereWithoutBranchAssignmentsInput, Prisma.BranchUpdateWithoutBranchAssignmentsInput>, Prisma.BranchUncheckedUpdateWithoutBranchAssignmentsInput>
+}
+
+export type BranchCreateNestedOneWithoutAttendancesInput = {
+  create?: Prisma.XOR<Prisma.BranchCreateWithoutAttendancesInput, Prisma.BranchUncheckedCreateWithoutAttendancesInput>
+  connectOrCreate?: Prisma.BranchCreateOrConnectWithoutAttendancesInput
+  connect?: Prisma.BranchWhereUniqueInput
+}
+
+export type BranchUpdateOneRequiredWithoutAttendancesNestedInput = {
+  create?: Prisma.XOR<Prisma.BranchCreateWithoutAttendancesInput, Prisma.BranchUncheckedCreateWithoutAttendancesInput>
+  connectOrCreate?: Prisma.BranchCreateOrConnectWithoutAttendancesInput
+  upsert?: Prisma.BranchUpsertWithoutAttendancesInput
+  connect?: Prisma.BranchWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.BranchUpdateToOneWithWhereWithoutAttendancesInput, Prisma.BranchUpdateWithoutAttendancesInput>, Prisma.BranchUncheckedUpdateWithoutAttendancesInput>
+}
+
+export type BranchCreateNestedOneWithoutHolidaysInput = {
+  create?: Prisma.XOR<Prisma.BranchCreateWithoutHolidaysInput, Prisma.BranchUncheckedCreateWithoutHolidaysInput>
+  connectOrCreate?: Prisma.BranchCreateOrConnectWithoutHolidaysInput
+  connect?: Prisma.BranchWhereUniqueInput
+}
+
+export type BranchUpdateOneWithoutHolidaysNestedInput = {
+  create?: Prisma.XOR<Prisma.BranchCreateWithoutHolidaysInput, Prisma.BranchUncheckedCreateWithoutHolidaysInput>
+  connectOrCreate?: Prisma.BranchCreateOrConnectWithoutHolidaysInput
+  upsert?: Prisma.BranchUpsertWithoutHolidaysInput
+  disconnect?: Prisma.BranchWhereInput | boolean
+  delete?: Prisma.BranchWhereInput | boolean
+  connect?: Prisma.BranchWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.BranchUpdateToOneWithWhereWithoutHolidaysInput, Prisma.BranchUpdateWithoutHolidaysInput>, Prisma.BranchUncheckedUpdateWithoutHolidaysInput>
+}
+
 export type BranchCreateNestedOneWithoutRegisteredPatientsInput = {
   create?: Prisma.XOR<Prisma.BranchCreateWithoutRegisteredPatientsInput, Prisma.BranchUncheckedCreateWithoutRegisteredPatientsInput>
   connectOrCreate?: Prisma.BranchCreateOrConnectWithoutRegisteredPatientsInput
@@ -651,6 +716,9 @@ export type BranchCreateWithoutUsersInput = {
   updatedAt?: Date | string
   doctors?: Prisma.DoctorCreateNestedManyWithoutBranchInput
   staff?: Prisma.StaffCreateNestedManyWithoutBranchInput
+  branchAssignments?: Prisma.StaffBranchAssignmentCreateNestedManyWithoutBranchInput
+  attendances?: Prisma.StaffAttendanceCreateNestedManyWithoutBranchInput
+  holidays?: Prisma.ClinicHolidayCreateNestedManyWithoutBranchInput
   registeredPatients?: Prisma.PatientCreateNestedManyWithoutRegisteredBranchInput
   patientSequence?: Prisma.BranchPatientSequenceCreateNestedOneWithoutBranchInput
   visits?: Prisma.PatientVisitCreateNestedManyWithoutBranchInput
@@ -672,6 +740,9 @@ export type BranchUncheckedCreateWithoutUsersInput = {
   updatedAt?: Date | string
   doctors?: Prisma.DoctorUncheckedCreateNestedManyWithoutBranchInput
   staff?: Prisma.StaffUncheckedCreateNestedManyWithoutBranchInput
+  branchAssignments?: Prisma.StaffBranchAssignmentUncheckedCreateNestedManyWithoutBranchInput
+  attendances?: Prisma.StaffAttendanceUncheckedCreateNestedManyWithoutBranchInput
+  holidays?: Prisma.ClinicHolidayUncheckedCreateNestedManyWithoutBranchInput
   registeredPatients?: Prisma.PatientUncheckedCreateNestedManyWithoutRegisteredBranchInput
   patientSequence?: Prisma.BranchPatientSequenceUncheckedCreateNestedOneWithoutBranchInput
   visits?: Prisma.PatientVisitUncheckedCreateNestedManyWithoutBranchInput
@@ -709,6 +780,9 @@ export type BranchUpdateWithoutUsersInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   doctors?: Prisma.DoctorUpdateManyWithoutBranchNestedInput
   staff?: Prisma.StaffUpdateManyWithoutBranchNestedInput
+  branchAssignments?: Prisma.StaffBranchAssignmentUpdateManyWithoutBranchNestedInput
+  attendances?: Prisma.StaffAttendanceUpdateManyWithoutBranchNestedInput
+  holidays?: Prisma.ClinicHolidayUpdateManyWithoutBranchNestedInput
   registeredPatients?: Prisma.PatientUpdateManyWithoutRegisteredBranchNestedInput
   patientSequence?: Prisma.BranchPatientSequenceUpdateOneWithoutBranchNestedInput
   visits?: Prisma.PatientVisitUpdateManyWithoutBranchNestedInput
@@ -730,6 +804,9 @@ export type BranchUncheckedUpdateWithoutUsersInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   doctors?: Prisma.DoctorUncheckedUpdateManyWithoutBranchNestedInput
   staff?: Prisma.StaffUncheckedUpdateManyWithoutBranchNestedInput
+  branchAssignments?: Prisma.StaffBranchAssignmentUncheckedUpdateManyWithoutBranchNestedInput
+  attendances?: Prisma.StaffAttendanceUncheckedUpdateManyWithoutBranchNestedInput
+  holidays?: Prisma.ClinicHolidayUncheckedUpdateManyWithoutBranchNestedInput
   registeredPatients?: Prisma.PatientUncheckedUpdateManyWithoutRegisteredBranchNestedInput
   patientSequence?: Prisma.BranchPatientSequenceUncheckedUpdateOneWithoutBranchNestedInput
   visits?: Prisma.PatientVisitUncheckedUpdateManyWithoutBranchNestedInput
@@ -751,6 +828,9 @@ export type BranchCreateWithoutDoctorsInput = {
   updatedAt?: Date | string
   staff?: Prisma.StaffCreateNestedManyWithoutBranchInput
   users?: Prisma.UserCreateNestedManyWithoutBranchInput
+  branchAssignments?: Prisma.StaffBranchAssignmentCreateNestedManyWithoutBranchInput
+  attendances?: Prisma.StaffAttendanceCreateNestedManyWithoutBranchInput
+  holidays?: Prisma.ClinicHolidayCreateNestedManyWithoutBranchInput
   registeredPatients?: Prisma.PatientCreateNestedManyWithoutRegisteredBranchInput
   patientSequence?: Prisma.BranchPatientSequenceCreateNestedOneWithoutBranchInput
   visits?: Prisma.PatientVisitCreateNestedManyWithoutBranchInput
@@ -772,6 +852,9 @@ export type BranchUncheckedCreateWithoutDoctorsInput = {
   updatedAt?: Date | string
   staff?: Prisma.StaffUncheckedCreateNestedManyWithoutBranchInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutBranchInput
+  branchAssignments?: Prisma.StaffBranchAssignmentUncheckedCreateNestedManyWithoutBranchInput
+  attendances?: Prisma.StaffAttendanceUncheckedCreateNestedManyWithoutBranchInput
+  holidays?: Prisma.ClinicHolidayUncheckedCreateNestedManyWithoutBranchInput
   registeredPatients?: Prisma.PatientUncheckedCreateNestedManyWithoutRegisteredBranchInput
   patientSequence?: Prisma.BranchPatientSequenceUncheckedCreateNestedOneWithoutBranchInput
   visits?: Prisma.PatientVisitUncheckedCreateNestedManyWithoutBranchInput
@@ -809,6 +892,9 @@ export type BranchUpdateWithoutDoctorsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   staff?: Prisma.StaffUpdateManyWithoutBranchNestedInput
   users?: Prisma.UserUpdateManyWithoutBranchNestedInput
+  branchAssignments?: Prisma.StaffBranchAssignmentUpdateManyWithoutBranchNestedInput
+  attendances?: Prisma.StaffAttendanceUpdateManyWithoutBranchNestedInput
+  holidays?: Prisma.ClinicHolidayUpdateManyWithoutBranchNestedInput
   registeredPatients?: Prisma.PatientUpdateManyWithoutRegisteredBranchNestedInput
   patientSequence?: Prisma.BranchPatientSequenceUpdateOneWithoutBranchNestedInput
   visits?: Prisma.PatientVisitUpdateManyWithoutBranchNestedInput
@@ -830,6 +916,9 @@ export type BranchUncheckedUpdateWithoutDoctorsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   staff?: Prisma.StaffUncheckedUpdateManyWithoutBranchNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutBranchNestedInput
+  branchAssignments?: Prisma.StaffBranchAssignmentUncheckedUpdateManyWithoutBranchNestedInput
+  attendances?: Prisma.StaffAttendanceUncheckedUpdateManyWithoutBranchNestedInput
+  holidays?: Prisma.ClinicHolidayUncheckedUpdateManyWithoutBranchNestedInput
   registeredPatients?: Prisma.PatientUncheckedUpdateManyWithoutRegisteredBranchNestedInput
   patientSequence?: Prisma.BranchPatientSequenceUncheckedUpdateOneWithoutBranchNestedInput
   visits?: Prisma.PatientVisitUncheckedUpdateManyWithoutBranchNestedInput
@@ -851,6 +940,9 @@ export type BranchCreateWithoutStaffInput = {
   updatedAt?: Date | string
   doctors?: Prisma.DoctorCreateNestedManyWithoutBranchInput
   users?: Prisma.UserCreateNestedManyWithoutBranchInput
+  branchAssignments?: Prisma.StaffBranchAssignmentCreateNestedManyWithoutBranchInput
+  attendances?: Prisma.StaffAttendanceCreateNestedManyWithoutBranchInput
+  holidays?: Prisma.ClinicHolidayCreateNestedManyWithoutBranchInput
   registeredPatients?: Prisma.PatientCreateNestedManyWithoutRegisteredBranchInput
   patientSequence?: Prisma.BranchPatientSequenceCreateNestedOneWithoutBranchInput
   visits?: Prisma.PatientVisitCreateNestedManyWithoutBranchInput
@@ -872,6 +964,9 @@ export type BranchUncheckedCreateWithoutStaffInput = {
   updatedAt?: Date | string
   doctors?: Prisma.DoctorUncheckedCreateNestedManyWithoutBranchInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutBranchInput
+  branchAssignments?: Prisma.StaffBranchAssignmentUncheckedCreateNestedManyWithoutBranchInput
+  attendances?: Prisma.StaffAttendanceUncheckedCreateNestedManyWithoutBranchInput
+  holidays?: Prisma.ClinicHolidayUncheckedCreateNestedManyWithoutBranchInput
   registeredPatients?: Prisma.PatientUncheckedCreateNestedManyWithoutRegisteredBranchInput
   patientSequence?: Prisma.BranchPatientSequenceUncheckedCreateNestedOneWithoutBranchInput
   visits?: Prisma.PatientVisitUncheckedCreateNestedManyWithoutBranchInput
@@ -909,6 +1004,9 @@ export type BranchUpdateWithoutStaffInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   doctors?: Prisma.DoctorUpdateManyWithoutBranchNestedInput
   users?: Prisma.UserUpdateManyWithoutBranchNestedInput
+  branchAssignments?: Prisma.StaffBranchAssignmentUpdateManyWithoutBranchNestedInput
+  attendances?: Prisma.StaffAttendanceUpdateManyWithoutBranchNestedInput
+  holidays?: Prisma.ClinicHolidayUpdateManyWithoutBranchNestedInput
   registeredPatients?: Prisma.PatientUpdateManyWithoutRegisteredBranchNestedInput
   patientSequence?: Prisma.BranchPatientSequenceUpdateOneWithoutBranchNestedInput
   visits?: Prisma.PatientVisitUpdateManyWithoutBranchNestedInput
@@ -930,6 +1028,345 @@ export type BranchUncheckedUpdateWithoutStaffInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   doctors?: Prisma.DoctorUncheckedUpdateManyWithoutBranchNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutBranchNestedInput
+  branchAssignments?: Prisma.StaffBranchAssignmentUncheckedUpdateManyWithoutBranchNestedInput
+  attendances?: Prisma.StaffAttendanceUncheckedUpdateManyWithoutBranchNestedInput
+  holidays?: Prisma.ClinicHolidayUncheckedUpdateManyWithoutBranchNestedInput
+  registeredPatients?: Prisma.PatientUncheckedUpdateManyWithoutRegisteredBranchNestedInput
+  patientSequence?: Prisma.BranchPatientSequenceUncheckedUpdateOneWithoutBranchNestedInput
+  visits?: Prisma.PatientVisitUncheckedUpdateManyWithoutBranchNestedInput
+  appointments?: Prisma.AppointmentUncheckedUpdateManyWithoutBranchNestedInput
+  opRecords?: Prisma.OPRecordUncheckedUpdateManyWithoutBranchNestedInput
+}
+
+export type BranchCreateWithoutBranchAssignmentsInput = {
+  id?: string
+  branchCode: string
+  name: string
+  address?: string | null
+  phone?: string | null
+  mapUrl?: string | null
+  openingTime?: string | null
+  closingTime?: string | null
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  doctors?: Prisma.DoctorCreateNestedManyWithoutBranchInput
+  staff?: Prisma.StaffCreateNestedManyWithoutBranchInput
+  users?: Prisma.UserCreateNestedManyWithoutBranchInput
+  attendances?: Prisma.StaffAttendanceCreateNestedManyWithoutBranchInput
+  holidays?: Prisma.ClinicHolidayCreateNestedManyWithoutBranchInput
+  registeredPatients?: Prisma.PatientCreateNestedManyWithoutRegisteredBranchInput
+  patientSequence?: Prisma.BranchPatientSequenceCreateNestedOneWithoutBranchInput
+  visits?: Prisma.PatientVisitCreateNestedManyWithoutBranchInput
+  appointments?: Prisma.AppointmentCreateNestedManyWithoutBranchInput
+  opRecords?: Prisma.OPRecordCreateNestedManyWithoutBranchInput
+}
+
+export type BranchUncheckedCreateWithoutBranchAssignmentsInput = {
+  id?: string
+  branchCode: string
+  name: string
+  address?: string | null
+  phone?: string | null
+  mapUrl?: string | null
+  openingTime?: string | null
+  closingTime?: string | null
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  doctors?: Prisma.DoctorUncheckedCreateNestedManyWithoutBranchInput
+  staff?: Prisma.StaffUncheckedCreateNestedManyWithoutBranchInput
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutBranchInput
+  attendances?: Prisma.StaffAttendanceUncheckedCreateNestedManyWithoutBranchInput
+  holidays?: Prisma.ClinicHolidayUncheckedCreateNestedManyWithoutBranchInput
+  registeredPatients?: Prisma.PatientUncheckedCreateNestedManyWithoutRegisteredBranchInput
+  patientSequence?: Prisma.BranchPatientSequenceUncheckedCreateNestedOneWithoutBranchInput
+  visits?: Prisma.PatientVisitUncheckedCreateNestedManyWithoutBranchInput
+  appointments?: Prisma.AppointmentUncheckedCreateNestedManyWithoutBranchInput
+  opRecords?: Prisma.OPRecordUncheckedCreateNestedManyWithoutBranchInput
+}
+
+export type BranchCreateOrConnectWithoutBranchAssignmentsInput = {
+  where: Prisma.BranchWhereUniqueInput
+  create: Prisma.XOR<Prisma.BranchCreateWithoutBranchAssignmentsInput, Prisma.BranchUncheckedCreateWithoutBranchAssignmentsInput>
+}
+
+export type BranchUpsertWithoutBranchAssignmentsInput = {
+  update: Prisma.XOR<Prisma.BranchUpdateWithoutBranchAssignmentsInput, Prisma.BranchUncheckedUpdateWithoutBranchAssignmentsInput>
+  create: Prisma.XOR<Prisma.BranchCreateWithoutBranchAssignmentsInput, Prisma.BranchUncheckedCreateWithoutBranchAssignmentsInput>
+  where?: Prisma.BranchWhereInput
+}
+
+export type BranchUpdateToOneWithWhereWithoutBranchAssignmentsInput = {
+  where?: Prisma.BranchWhereInput
+  data: Prisma.XOR<Prisma.BranchUpdateWithoutBranchAssignmentsInput, Prisma.BranchUncheckedUpdateWithoutBranchAssignmentsInput>
+}
+
+export type BranchUpdateWithoutBranchAssignmentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  branchCode?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mapUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  openingTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  closingTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  doctors?: Prisma.DoctorUpdateManyWithoutBranchNestedInput
+  staff?: Prisma.StaffUpdateManyWithoutBranchNestedInput
+  users?: Prisma.UserUpdateManyWithoutBranchNestedInput
+  attendances?: Prisma.StaffAttendanceUpdateManyWithoutBranchNestedInput
+  holidays?: Prisma.ClinicHolidayUpdateManyWithoutBranchNestedInput
+  registeredPatients?: Prisma.PatientUpdateManyWithoutRegisteredBranchNestedInput
+  patientSequence?: Prisma.BranchPatientSequenceUpdateOneWithoutBranchNestedInput
+  visits?: Prisma.PatientVisitUpdateManyWithoutBranchNestedInput
+  appointments?: Prisma.AppointmentUpdateManyWithoutBranchNestedInput
+  opRecords?: Prisma.OPRecordUpdateManyWithoutBranchNestedInput
+}
+
+export type BranchUncheckedUpdateWithoutBranchAssignmentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  branchCode?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mapUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  openingTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  closingTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  doctors?: Prisma.DoctorUncheckedUpdateManyWithoutBranchNestedInput
+  staff?: Prisma.StaffUncheckedUpdateManyWithoutBranchNestedInput
+  users?: Prisma.UserUncheckedUpdateManyWithoutBranchNestedInput
+  attendances?: Prisma.StaffAttendanceUncheckedUpdateManyWithoutBranchNestedInput
+  holidays?: Prisma.ClinicHolidayUncheckedUpdateManyWithoutBranchNestedInput
+  registeredPatients?: Prisma.PatientUncheckedUpdateManyWithoutRegisteredBranchNestedInput
+  patientSequence?: Prisma.BranchPatientSequenceUncheckedUpdateOneWithoutBranchNestedInput
+  visits?: Prisma.PatientVisitUncheckedUpdateManyWithoutBranchNestedInput
+  appointments?: Prisma.AppointmentUncheckedUpdateManyWithoutBranchNestedInput
+  opRecords?: Prisma.OPRecordUncheckedUpdateManyWithoutBranchNestedInput
+}
+
+export type BranchCreateWithoutAttendancesInput = {
+  id?: string
+  branchCode: string
+  name: string
+  address?: string | null
+  phone?: string | null
+  mapUrl?: string | null
+  openingTime?: string | null
+  closingTime?: string | null
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  doctors?: Prisma.DoctorCreateNestedManyWithoutBranchInput
+  staff?: Prisma.StaffCreateNestedManyWithoutBranchInput
+  users?: Prisma.UserCreateNestedManyWithoutBranchInput
+  branchAssignments?: Prisma.StaffBranchAssignmentCreateNestedManyWithoutBranchInput
+  holidays?: Prisma.ClinicHolidayCreateNestedManyWithoutBranchInput
+  registeredPatients?: Prisma.PatientCreateNestedManyWithoutRegisteredBranchInput
+  patientSequence?: Prisma.BranchPatientSequenceCreateNestedOneWithoutBranchInput
+  visits?: Prisma.PatientVisitCreateNestedManyWithoutBranchInput
+  appointments?: Prisma.AppointmentCreateNestedManyWithoutBranchInput
+  opRecords?: Prisma.OPRecordCreateNestedManyWithoutBranchInput
+}
+
+export type BranchUncheckedCreateWithoutAttendancesInput = {
+  id?: string
+  branchCode: string
+  name: string
+  address?: string | null
+  phone?: string | null
+  mapUrl?: string | null
+  openingTime?: string | null
+  closingTime?: string | null
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  doctors?: Prisma.DoctorUncheckedCreateNestedManyWithoutBranchInput
+  staff?: Prisma.StaffUncheckedCreateNestedManyWithoutBranchInput
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutBranchInput
+  branchAssignments?: Prisma.StaffBranchAssignmentUncheckedCreateNestedManyWithoutBranchInput
+  holidays?: Prisma.ClinicHolidayUncheckedCreateNestedManyWithoutBranchInput
+  registeredPatients?: Prisma.PatientUncheckedCreateNestedManyWithoutRegisteredBranchInput
+  patientSequence?: Prisma.BranchPatientSequenceUncheckedCreateNestedOneWithoutBranchInput
+  visits?: Prisma.PatientVisitUncheckedCreateNestedManyWithoutBranchInput
+  appointments?: Prisma.AppointmentUncheckedCreateNestedManyWithoutBranchInput
+  opRecords?: Prisma.OPRecordUncheckedCreateNestedManyWithoutBranchInput
+}
+
+export type BranchCreateOrConnectWithoutAttendancesInput = {
+  where: Prisma.BranchWhereUniqueInput
+  create: Prisma.XOR<Prisma.BranchCreateWithoutAttendancesInput, Prisma.BranchUncheckedCreateWithoutAttendancesInput>
+}
+
+export type BranchUpsertWithoutAttendancesInput = {
+  update: Prisma.XOR<Prisma.BranchUpdateWithoutAttendancesInput, Prisma.BranchUncheckedUpdateWithoutAttendancesInput>
+  create: Prisma.XOR<Prisma.BranchCreateWithoutAttendancesInput, Prisma.BranchUncheckedCreateWithoutAttendancesInput>
+  where?: Prisma.BranchWhereInput
+}
+
+export type BranchUpdateToOneWithWhereWithoutAttendancesInput = {
+  where?: Prisma.BranchWhereInput
+  data: Prisma.XOR<Prisma.BranchUpdateWithoutAttendancesInput, Prisma.BranchUncheckedUpdateWithoutAttendancesInput>
+}
+
+export type BranchUpdateWithoutAttendancesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  branchCode?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mapUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  openingTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  closingTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  doctors?: Prisma.DoctorUpdateManyWithoutBranchNestedInput
+  staff?: Prisma.StaffUpdateManyWithoutBranchNestedInput
+  users?: Prisma.UserUpdateManyWithoutBranchNestedInput
+  branchAssignments?: Prisma.StaffBranchAssignmentUpdateManyWithoutBranchNestedInput
+  holidays?: Prisma.ClinicHolidayUpdateManyWithoutBranchNestedInput
+  registeredPatients?: Prisma.PatientUpdateManyWithoutRegisteredBranchNestedInput
+  patientSequence?: Prisma.BranchPatientSequenceUpdateOneWithoutBranchNestedInput
+  visits?: Prisma.PatientVisitUpdateManyWithoutBranchNestedInput
+  appointments?: Prisma.AppointmentUpdateManyWithoutBranchNestedInput
+  opRecords?: Prisma.OPRecordUpdateManyWithoutBranchNestedInput
+}
+
+export type BranchUncheckedUpdateWithoutAttendancesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  branchCode?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mapUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  openingTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  closingTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  doctors?: Prisma.DoctorUncheckedUpdateManyWithoutBranchNestedInput
+  staff?: Prisma.StaffUncheckedUpdateManyWithoutBranchNestedInput
+  users?: Prisma.UserUncheckedUpdateManyWithoutBranchNestedInput
+  branchAssignments?: Prisma.StaffBranchAssignmentUncheckedUpdateManyWithoutBranchNestedInput
+  holidays?: Prisma.ClinicHolidayUncheckedUpdateManyWithoutBranchNestedInput
+  registeredPatients?: Prisma.PatientUncheckedUpdateManyWithoutRegisteredBranchNestedInput
+  patientSequence?: Prisma.BranchPatientSequenceUncheckedUpdateOneWithoutBranchNestedInput
+  visits?: Prisma.PatientVisitUncheckedUpdateManyWithoutBranchNestedInput
+  appointments?: Prisma.AppointmentUncheckedUpdateManyWithoutBranchNestedInput
+  opRecords?: Prisma.OPRecordUncheckedUpdateManyWithoutBranchNestedInput
+}
+
+export type BranchCreateWithoutHolidaysInput = {
+  id?: string
+  branchCode: string
+  name: string
+  address?: string | null
+  phone?: string | null
+  mapUrl?: string | null
+  openingTime?: string | null
+  closingTime?: string | null
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  doctors?: Prisma.DoctorCreateNestedManyWithoutBranchInput
+  staff?: Prisma.StaffCreateNestedManyWithoutBranchInput
+  users?: Prisma.UserCreateNestedManyWithoutBranchInput
+  branchAssignments?: Prisma.StaffBranchAssignmentCreateNestedManyWithoutBranchInput
+  attendances?: Prisma.StaffAttendanceCreateNestedManyWithoutBranchInput
+  registeredPatients?: Prisma.PatientCreateNestedManyWithoutRegisteredBranchInput
+  patientSequence?: Prisma.BranchPatientSequenceCreateNestedOneWithoutBranchInput
+  visits?: Prisma.PatientVisitCreateNestedManyWithoutBranchInput
+  appointments?: Prisma.AppointmentCreateNestedManyWithoutBranchInput
+  opRecords?: Prisma.OPRecordCreateNestedManyWithoutBranchInput
+}
+
+export type BranchUncheckedCreateWithoutHolidaysInput = {
+  id?: string
+  branchCode: string
+  name: string
+  address?: string | null
+  phone?: string | null
+  mapUrl?: string | null
+  openingTime?: string | null
+  closingTime?: string | null
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  doctors?: Prisma.DoctorUncheckedCreateNestedManyWithoutBranchInput
+  staff?: Prisma.StaffUncheckedCreateNestedManyWithoutBranchInput
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutBranchInput
+  branchAssignments?: Prisma.StaffBranchAssignmentUncheckedCreateNestedManyWithoutBranchInput
+  attendances?: Prisma.StaffAttendanceUncheckedCreateNestedManyWithoutBranchInput
+  registeredPatients?: Prisma.PatientUncheckedCreateNestedManyWithoutRegisteredBranchInput
+  patientSequence?: Prisma.BranchPatientSequenceUncheckedCreateNestedOneWithoutBranchInput
+  visits?: Prisma.PatientVisitUncheckedCreateNestedManyWithoutBranchInput
+  appointments?: Prisma.AppointmentUncheckedCreateNestedManyWithoutBranchInput
+  opRecords?: Prisma.OPRecordUncheckedCreateNestedManyWithoutBranchInput
+}
+
+export type BranchCreateOrConnectWithoutHolidaysInput = {
+  where: Prisma.BranchWhereUniqueInput
+  create: Prisma.XOR<Prisma.BranchCreateWithoutHolidaysInput, Prisma.BranchUncheckedCreateWithoutHolidaysInput>
+}
+
+export type BranchUpsertWithoutHolidaysInput = {
+  update: Prisma.XOR<Prisma.BranchUpdateWithoutHolidaysInput, Prisma.BranchUncheckedUpdateWithoutHolidaysInput>
+  create: Prisma.XOR<Prisma.BranchCreateWithoutHolidaysInput, Prisma.BranchUncheckedCreateWithoutHolidaysInput>
+  where?: Prisma.BranchWhereInput
+}
+
+export type BranchUpdateToOneWithWhereWithoutHolidaysInput = {
+  where?: Prisma.BranchWhereInput
+  data: Prisma.XOR<Prisma.BranchUpdateWithoutHolidaysInput, Prisma.BranchUncheckedUpdateWithoutHolidaysInput>
+}
+
+export type BranchUpdateWithoutHolidaysInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  branchCode?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mapUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  openingTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  closingTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  doctors?: Prisma.DoctorUpdateManyWithoutBranchNestedInput
+  staff?: Prisma.StaffUpdateManyWithoutBranchNestedInput
+  users?: Prisma.UserUpdateManyWithoutBranchNestedInput
+  branchAssignments?: Prisma.StaffBranchAssignmentUpdateManyWithoutBranchNestedInput
+  attendances?: Prisma.StaffAttendanceUpdateManyWithoutBranchNestedInput
+  registeredPatients?: Prisma.PatientUpdateManyWithoutRegisteredBranchNestedInput
+  patientSequence?: Prisma.BranchPatientSequenceUpdateOneWithoutBranchNestedInput
+  visits?: Prisma.PatientVisitUpdateManyWithoutBranchNestedInput
+  appointments?: Prisma.AppointmentUpdateManyWithoutBranchNestedInput
+  opRecords?: Prisma.OPRecordUpdateManyWithoutBranchNestedInput
+}
+
+export type BranchUncheckedUpdateWithoutHolidaysInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  branchCode?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mapUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  openingTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  closingTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  doctors?: Prisma.DoctorUncheckedUpdateManyWithoutBranchNestedInput
+  staff?: Prisma.StaffUncheckedUpdateManyWithoutBranchNestedInput
+  users?: Prisma.UserUncheckedUpdateManyWithoutBranchNestedInput
+  branchAssignments?: Prisma.StaffBranchAssignmentUncheckedUpdateManyWithoutBranchNestedInput
+  attendances?: Prisma.StaffAttendanceUncheckedUpdateManyWithoutBranchNestedInput
   registeredPatients?: Prisma.PatientUncheckedUpdateManyWithoutRegisteredBranchNestedInput
   patientSequence?: Prisma.BranchPatientSequenceUncheckedUpdateOneWithoutBranchNestedInput
   visits?: Prisma.PatientVisitUncheckedUpdateManyWithoutBranchNestedInput
@@ -952,6 +1389,9 @@ export type BranchCreateWithoutRegisteredPatientsInput = {
   doctors?: Prisma.DoctorCreateNestedManyWithoutBranchInput
   staff?: Prisma.StaffCreateNestedManyWithoutBranchInput
   users?: Prisma.UserCreateNestedManyWithoutBranchInput
+  branchAssignments?: Prisma.StaffBranchAssignmentCreateNestedManyWithoutBranchInput
+  attendances?: Prisma.StaffAttendanceCreateNestedManyWithoutBranchInput
+  holidays?: Prisma.ClinicHolidayCreateNestedManyWithoutBranchInput
   patientSequence?: Prisma.BranchPatientSequenceCreateNestedOneWithoutBranchInput
   visits?: Prisma.PatientVisitCreateNestedManyWithoutBranchInput
   appointments?: Prisma.AppointmentCreateNestedManyWithoutBranchInput
@@ -973,6 +1413,9 @@ export type BranchUncheckedCreateWithoutRegisteredPatientsInput = {
   doctors?: Prisma.DoctorUncheckedCreateNestedManyWithoutBranchInput
   staff?: Prisma.StaffUncheckedCreateNestedManyWithoutBranchInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutBranchInput
+  branchAssignments?: Prisma.StaffBranchAssignmentUncheckedCreateNestedManyWithoutBranchInput
+  attendances?: Prisma.StaffAttendanceUncheckedCreateNestedManyWithoutBranchInput
+  holidays?: Prisma.ClinicHolidayUncheckedCreateNestedManyWithoutBranchInput
   patientSequence?: Prisma.BranchPatientSequenceUncheckedCreateNestedOneWithoutBranchInput
   visits?: Prisma.PatientVisitUncheckedCreateNestedManyWithoutBranchInput
   appointments?: Prisma.AppointmentUncheckedCreateNestedManyWithoutBranchInput
@@ -1010,6 +1453,9 @@ export type BranchUpdateWithoutRegisteredPatientsInput = {
   doctors?: Prisma.DoctorUpdateManyWithoutBranchNestedInput
   staff?: Prisma.StaffUpdateManyWithoutBranchNestedInput
   users?: Prisma.UserUpdateManyWithoutBranchNestedInput
+  branchAssignments?: Prisma.StaffBranchAssignmentUpdateManyWithoutBranchNestedInput
+  attendances?: Prisma.StaffAttendanceUpdateManyWithoutBranchNestedInput
+  holidays?: Prisma.ClinicHolidayUpdateManyWithoutBranchNestedInput
   patientSequence?: Prisma.BranchPatientSequenceUpdateOneWithoutBranchNestedInput
   visits?: Prisma.PatientVisitUpdateManyWithoutBranchNestedInput
   appointments?: Prisma.AppointmentUpdateManyWithoutBranchNestedInput
@@ -1031,6 +1477,9 @@ export type BranchUncheckedUpdateWithoutRegisteredPatientsInput = {
   doctors?: Prisma.DoctorUncheckedUpdateManyWithoutBranchNestedInput
   staff?: Prisma.StaffUncheckedUpdateManyWithoutBranchNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutBranchNestedInput
+  branchAssignments?: Prisma.StaffBranchAssignmentUncheckedUpdateManyWithoutBranchNestedInput
+  attendances?: Prisma.StaffAttendanceUncheckedUpdateManyWithoutBranchNestedInput
+  holidays?: Prisma.ClinicHolidayUncheckedUpdateManyWithoutBranchNestedInput
   patientSequence?: Prisma.BranchPatientSequenceUncheckedUpdateOneWithoutBranchNestedInput
   visits?: Prisma.PatientVisitUncheckedUpdateManyWithoutBranchNestedInput
   appointments?: Prisma.AppointmentUncheckedUpdateManyWithoutBranchNestedInput
@@ -1052,6 +1501,9 @@ export type BranchCreateWithoutPatientSequenceInput = {
   doctors?: Prisma.DoctorCreateNestedManyWithoutBranchInput
   staff?: Prisma.StaffCreateNestedManyWithoutBranchInput
   users?: Prisma.UserCreateNestedManyWithoutBranchInput
+  branchAssignments?: Prisma.StaffBranchAssignmentCreateNestedManyWithoutBranchInput
+  attendances?: Prisma.StaffAttendanceCreateNestedManyWithoutBranchInput
+  holidays?: Prisma.ClinicHolidayCreateNestedManyWithoutBranchInput
   registeredPatients?: Prisma.PatientCreateNestedManyWithoutRegisteredBranchInput
   visits?: Prisma.PatientVisitCreateNestedManyWithoutBranchInput
   appointments?: Prisma.AppointmentCreateNestedManyWithoutBranchInput
@@ -1073,6 +1525,9 @@ export type BranchUncheckedCreateWithoutPatientSequenceInput = {
   doctors?: Prisma.DoctorUncheckedCreateNestedManyWithoutBranchInput
   staff?: Prisma.StaffUncheckedCreateNestedManyWithoutBranchInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutBranchInput
+  branchAssignments?: Prisma.StaffBranchAssignmentUncheckedCreateNestedManyWithoutBranchInput
+  attendances?: Prisma.StaffAttendanceUncheckedCreateNestedManyWithoutBranchInput
+  holidays?: Prisma.ClinicHolidayUncheckedCreateNestedManyWithoutBranchInput
   registeredPatients?: Prisma.PatientUncheckedCreateNestedManyWithoutRegisteredBranchInput
   visits?: Prisma.PatientVisitUncheckedCreateNestedManyWithoutBranchInput
   appointments?: Prisma.AppointmentUncheckedCreateNestedManyWithoutBranchInput
@@ -1110,6 +1565,9 @@ export type BranchUpdateWithoutPatientSequenceInput = {
   doctors?: Prisma.DoctorUpdateManyWithoutBranchNestedInput
   staff?: Prisma.StaffUpdateManyWithoutBranchNestedInput
   users?: Prisma.UserUpdateManyWithoutBranchNestedInput
+  branchAssignments?: Prisma.StaffBranchAssignmentUpdateManyWithoutBranchNestedInput
+  attendances?: Prisma.StaffAttendanceUpdateManyWithoutBranchNestedInput
+  holidays?: Prisma.ClinicHolidayUpdateManyWithoutBranchNestedInput
   registeredPatients?: Prisma.PatientUpdateManyWithoutRegisteredBranchNestedInput
   visits?: Prisma.PatientVisitUpdateManyWithoutBranchNestedInput
   appointments?: Prisma.AppointmentUpdateManyWithoutBranchNestedInput
@@ -1131,6 +1589,9 @@ export type BranchUncheckedUpdateWithoutPatientSequenceInput = {
   doctors?: Prisma.DoctorUncheckedUpdateManyWithoutBranchNestedInput
   staff?: Prisma.StaffUncheckedUpdateManyWithoutBranchNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutBranchNestedInput
+  branchAssignments?: Prisma.StaffBranchAssignmentUncheckedUpdateManyWithoutBranchNestedInput
+  attendances?: Prisma.StaffAttendanceUncheckedUpdateManyWithoutBranchNestedInput
+  holidays?: Prisma.ClinicHolidayUncheckedUpdateManyWithoutBranchNestedInput
   registeredPatients?: Prisma.PatientUncheckedUpdateManyWithoutRegisteredBranchNestedInput
   visits?: Prisma.PatientVisitUncheckedUpdateManyWithoutBranchNestedInput
   appointments?: Prisma.AppointmentUncheckedUpdateManyWithoutBranchNestedInput
@@ -1152,6 +1613,9 @@ export type BranchCreateWithoutVisitsInput = {
   doctors?: Prisma.DoctorCreateNestedManyWithoutBranchInput
   staff?: Prisma.StaffCreateNestedManyWithoutBranchInput
   users?: Prisma.UserCreateNestedManyWithoutBranchInput
+  branchAssignments?: Prisma.StaffBranchAssignmentCreateNestedManyWithoutBranchInput
+  attendances?: Prisma.StaffAttendanceCreateNestedManyWithoutBranchInput
+  holidays?: Prisma.ClinicHolidayCreateNestedManyWithoutBranchInput
   registeredPatients?: Prisma.PatientCreateNestedManyWithoutRegisteredBranchInput
   patientSequence?: Prisma.BranchPatientSequenceCreateNestedOneWithoutBranchInput
   appointments?: Prisma.AppointmentCreateNestedManyWithoutBranchInput
@@ -1173,6 +1637,9 @@ export type BranchUncheckedCreateWithoutVisitsInput = {
   doctors?: Prisma.DoctorUncheckedCreateNestedManyWithoutBranchInput
   staff?: Prisma.StaffUncheckedCreateNestedManyWithoutBranchInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutBranchInput
+  branchAssignments?: Prisma.StaffBranchAssignmentUncheckedCreateNestedManyWithoutBranchInput
+  attendances?: Prisma.StaffAttendanceUncheckedCreateNestedManyWithoutBranchInput
+  holidays?: Prisma.ClinicHolidayUncheckedCreateNestedManyWithoutBranchInput
   registeredPatients?: Prisma.PatientUncheckedCreateNestedManyWithoutRegisteredBranchInput
   patientSequence?: Prisma.BranchPatientSequenceUncheckedCreateNestedOneWithoutBranchInput
   appointments?: Prisma.AppointmentUncheckedCreateNestedManyWithoutBranchInput
@@ -1210,6 +1677,9 @@ export type BranchUpdateWithoutVisitsInput = {
   doctors?: Prisma.DoctorUpdateManyWithoutBranchNestedInput
   staff?: Prisma.StaffUpdateManyWithoutBranchNestedInput
   users?: Prisma.UserUpdateManyWithoutBranchNestedInput
+  branchAssignments?: Prisma.StaffBranchAssignmentUpdateManyWithoutBranchNestedInput
+  attendances?: Prisma.StaffAttendanceUpdateManyWithoutBranchNestedInput
+  holidays?: Prisma.ClinicHolidayUpdateManyWithoutBranchNestedInput
   registeredPatients?: Prisma.PatientUpdateManyWithoutRegisteredBranchNestedInput
   patientSequence?: Prisma.BranchPatientSequenceUpdateOneWithoutBranchNestedInput
   appointments?: Prisma.AppointmentUpdateManyWithoutBranchNestedInput
@@ -1231,6 +1701,9 @@ export type BranchUncheckedUpdateWithoutVisitsInput = {
   doctors?: Prisma.DoctorUncheckedUpdateManyWithoutBranchNestedInput
   staff?: Prisma.StaffUncheckedUpdateManyWithoutBranchNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutBranchNestedInput
+  branchAssignments?: Prisma.StaffBranchAssignmentUncheckedUpdateManyWithoutBranchNestedInput
+  attendances?: Prisma.StaffAttendanceUncheckedUpdateManyWithoutBranchNestedInput
+  holidays?: Prisma.ClinicHolidayUncheckedUpdateManyWithoutBranchNestedInput
   registeredPatients?: Prisma.PatientUncheckedUpdateManyWithoutRegisteredBranchNestedInput
   patientSequence?: Prisma.BranchPatientSequenceUncheckedUpdateOneWithoutBranchNestedInput
   appointments?: Prisma.AppointmentUncheckedUpdateManyWithoutBranchNestedInput
@@ -1252,6 +1725,9 @@ export type BranchCreateWithoutOpRecordsInput = {
   doctors?: Prisma.DoctorCreateNestedManyWithoutBranchInput
   staff?: Prisma.StaffCreateNestedManyWithoutBranchInput
   users?: Prisma.UserCreateNestedManyWithoutBranchInput
+  branchAssignments?: Prisma.StaffBranchAssignmentCreateNestedManyWithoutBranchInput
+  attendances?: Prisma.StaffAttendanceCreateNestedManyWithoutBranchInput
+  holidays?: Prisma.ClinicHolidayCreateNestedManyWithoutBranchInput
   registeredPatients?: Prisma.PatientCreateNestedManyWithoutRegisteredBranchInput
   patientSequence?: Prisma.BranchPatientSequenceCreateNestedOneWithoutBranchInput
   visits?: Prisma.PatientVisitCreateNestedManyWithoutBranchInput
@@ -1273,6 +1749,9 @@ export type BranchUncheckedCreateWithoutOpRecordsInput = {
   doctors?: Prisma.DoctorUncheckedCreateNestedManyWithoutBranchInput
   staff?: Prisma.StaffUncheckedCreateNestedManyWithoutBranchInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutBranchInput
+  branchAssignments?: Prisma.StaffBranchAssignmentUncheckedCreateNestedManyWithoutBranchInput
+  attendances?: Prisma.StaffAttendanceUncheckedCreateNestedManyWithoutBranchInput
+  holidays?: Prisma.ClinicHolidayUncheckedCreateNestedManyWithoutBranchInput
   registeredPatients?: Prisma.PatientUncheckedCreateNestedManyWithoutRegisteredBranchInput
   patientSequence?: Prisma.BranchPatientSequenceUncheckedCreateNestedOneWithoutBranchInput
   visits?: Prisma.PatientVisitUncheckedCreateNestedManyWithoutBranchInput
@@ -1310,6 +1789,9 @@ export type BranchUpdateWithoutOpRecordsInput = {
   doctors?: Prisma.DoctorUpdateManyWithoutBranchNestedInput
   staff?: Prisma.StaffUpdateManyWithoutBranchNestedInput
   users?: Prisma.UserUpdateManyWithoutBranchNestedInput
+  branchAssignments?: Prisma.StaffBranchAssignmentUpdateManyWithoutBranchNestedInput
+  attendances?: Prisma.StaffAttendanceUpdateManyWithoutBranchNestedInput
+  holidays?: Prisma.ClinicHolidayUpdateManyWithoutBranchNestedInput
   registeredPatients?: Prisma.PatientUpdateManyWithoutRegisteredBranchNestedInput
   patientSequence?: Prisma.BranchPatientSequenceUpdateOneWithoutBranchNestedInput
   visits?: Prisma.PatientVisitUpdateManyWithoutBranchNestedInput
@@ -1331,6 +1813,9 @@ export type BranchUncheckedUpdateWithoutOpRecordsInput = {
   doctors?: Prisma.DoctorUncheckedUpdateManyWithoutBranchNestedInput
   staff?: Prisma.StaffUncheckedUpdateManyWithoutBranchNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutBranchNestedInput
+  branchAssignments?: Prisma.StaffBranchAssignmentUncheckedUpdateManyWithoutBranchNestedInput
+  attendances?: Prisma.StaffAttendanceUncheckedUpdateManyWithoutBranchNestedInput
+  holidays?: Prisma.ClinicHolidayUncheckedUpdateManyWithoutBranchNestedInput
   registeredPatients?: Prisma.PatientUncheckedUpdateManyWithoutRegisteredBranchNestedInput
   patientSequence?: Prisma.BranchPatientSequenceUncheckedUpdateOneWithoutBranchNestedInput
   visits?: Prisma.PatientVisitUncheckedUpdateManyWithoutBranchNestedInput
@@ -1352,6 +1837,9 @@ export type BranchCreateWithoutAppointmentsInput = {
   doctors?: Prisma.DoctorCreateNestedManyWithoutBranchInput
   staff?: Prisma.StaffCreateNestedManyWithoutBranchInput
   users?: Prisma.UserCreateNestedManyWithoutBranchInput
+  branchAssignments?: Prisma.StaffBranchAssignmentCreateNestedManyWithoutBranchInput
+  attendances?: Prisma.StaffAttendanceCreateNestedManyWithoutBranchInput
+  holidays?: Prisma.ClinicHolidayCreateNestedManyWithoutBranchInput
   registeredPatients?: Prisma.PatientCreateNestedManyWithoutRegisteredBranchInput
   patientSequence?: Prisma.BranchPatientSequenceCreateNestedOneWithoutBranchInput
   visits?: Prisma.PatientVisitCreateNestedManyWithoutBranchInput
@@ -1373,6 +1861,9 @@ export type BranchUncheckedCreateWithoutAppointmentsInput = {
   doctors?: Prisma.DoctorUncheckedCreateNestedManyWithoutBranchInput
   staff?: Prisma.StaffUncheckedCreateNestedManyWithoutBranchInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutBranchInput
+  branchAssignments?: Prisma.StaffBranchAssignmentUncheckedCreateNestedManyWithoutBranchInput
+  attendances?: Prisma.StaffAttendanceUncheckedCreateNestedManyWithoutBranchInput
+  holidays?: Prisma.ClinicHolidayUncheckedCreateNestedManyWithoutBranchInput
   registeredPatients?: Prisma.PatientUncheckedCreateNestedManyWithoutRegisteredBranchInput
   patientSequence?: Prisma.BranchPatientSequenceUncheckedCreateNestedOneWithoutBranchInput
   visits?: Prisma.PatientVisitUncheckedCreateNestedManyWithoutBranchInput
@@ -1410,6 +1901,9 @@ export type BranchUpdateWithoutAppointmentsInput = {
   doctors?: Prisma.DoctorUpdateManyWithoutBranchNestedInput
   staff?: Prisma.StaffUpdateManyWithoutBranchNestedInput
   users?: Prisma.UserUpdateManyWithoutBranchNestedInput
+  branchAssignments?: Prisma.StaffBranchAssignmentUpdateManyWithoutBranchNestedInput
+  attendances?: Prisma.StaffAttendanceUpdateManyWithoutBranchNestedInput
+  holidays?: Prisma.ClinicHolidayUpdateManyWithoutBranchNestedInput
   registeredPatients?: Prisma.PatientUpdateManyWithoutRegisteredBranchNestedInput
   patientSequence?: Prisma.BranchPatientSequenceUpdateOneWithoutBranchNestedInput
   visits?: Prisma.PatientVisitUpdateManyWithoutBranchNestedInput
@@ -1431,6 +1925,9 @@ export type BranchUncheckedUpdateWithoutAppointmentsInput = {
   doctors?: Prisma.DoctorUncheckedUpdateManyWithoutBranchNestedInput
   staff?: Prisma.StaffUncheckedUpdateManyWithoutBranchNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutBranchNestedInput
+  branchAssignments?: Prisma.StaffBranchAssignmentUncheckedUpdateManyWithoutBranchNestedInput
+  attendances?: Prisma.StaffAttendanceUncheckedUpdateManyWithoutBranchNestedInput
+  holidays?: Prisma.ClinicHolidayUncheckedUpdateManyWithoutBranchNestedInput
   registeredPatients?: Prisma.PatientUncheckedUpdateManyWithoutRegisteredBranchNestedInput
   patientSequence?: Prisma.BranchPatientSequenceUncheckedUpdateOneWithoutBranchNestedInput
   visits?: Prisma.PatientVisitUncheckedUpdateManyWithoutBranchNestedInput
@@ -1446,6 +1943,9 @@ export type BranchCountOutputType = {
   doctors: number
   staff: number
   users: number
+  branchAssignments: number
+  attendances: number
+  holidays: number
   registeredPatients: number
   visits: number
   appointments: number
@@ -1456,6 +1956,9 @@ export type BranchCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions
   doctors?: boolean | BranchCountOutputTypeCountDoctorsArgs
   staff?: boolean | BranchCountOutputTypeCountStaffArgs
   users?: boolean | BranchCountOutputTypeCountUsersArgs
+  branchAssignments?: boolean | BranchCountOutputTypeCountBranchAssignmentsArgs
+  attendances?: boolean | BranchCountOutputTypeCountAttendancesArgs
+  holidays?: boolean | BranchCountOutputTypeCountHolidaysArgs
   registeredPatients?: boolean | BranchCountOutputTypeCountRegisteredPatientsArgs
   visits?: boolean | BranchCountOutputTypeCountVisitsArgs
   appointments?: boolean | BranchCountOutputTypeCountAppointmentsArgs
@@ -1491,6 +1994,27 @@ export type BranchCountOutputTypeCountStaffArgs<ExtArgs extends runtime.Types.Ex
  */
 export type BranchCountOutputTypeCountUsersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.UserWhereInput
+}
+
+/**
+ * BranchCountOutputType without action
+ */
+export type BranchCountOutputTypeCountBranchAssignmentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.StaffBranchAssignmentWhereInput
+}
+
+/**
+ * BranchCountOutputType without action
+ */
+export type BranchCountOutputTypeCountAttendancesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.StaffAttendanceWhereInput
+}
+
+/**
+ * BranchCountOutputType without action
+ */
+export type BranchCountOutputTypeCountHolidaysArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ClinicHolidayWhereInput
 }
 
 /**
@@ -1537,6 +2061,9 @@ export type BranchSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   doctors?: boolean | Prisma.Branch$doctorsArgs<ExtArgs>
   staff?: boolean | Prisma.Branch$staffArgs<ExtArgs>
   users?: boolean | Prisma.Branch$usersArgs<ExtArgs>
+  branchAssignments?: boolean | Prisma.Branch$branchAssignmentsArgs<ExtArgs>
+  attendances?: boolean | Prisma.Branch$attendancesArgs<ExtArgs>
+  holidays?: boolean | Prisma.Branch$holidaysArgs<ExtArgs>
   registeredPatients?: boolean | Prisma.Branch$registeredPatientsArgs<ExtArgs>
   patientSequence?: boolean | Prisma.Branch$patientSequenceArgs<ExtArgs>
   visits?: boolean | Prisma.Branch$visitsArgs<ExtArgs>
@@ -1592,6 +2119,9 @@ export type BranchInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   doctors?: boolean | Prisma.Branch$doctorsArgs<ExtArgs>
   staff?: boolean | Prisma.Branch$staffArgs<ExtArgs>
   users?: boolean | Prisma.Branch$usersArgs<ExtArgs>
+  branchAssignments?: boolean | Prisma.Branch$branchAssignmentsArgs<ExtArgs>
+  attendances?: boolean | Prisma.Branch$attendancesArgs<ExtArgs>
+  holidays?: boolean | Prisma.Branch$holidaysArgs<ExtArgs>
   registeredPatients?: boolean | Prisma.Branch$registeredPatientsArgs<ExtArgs>
   patientSequence?: boolean | Prisma.Branch$patientSequenceArgs<ExtArgs>
   visits?: boolean | Prisma.Branch$visitsArgs<ExtArgs>
@@ -1608,6 +2138,9 @@ export type $BranchPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     doctors: Prisma.$DoctorPayload<ExtArgs>[]
     staff: Prisma.$StaffPayload<ExtArgs>[]
     users: Prisma.$UserPayload<ExtArgs>[]
+    branchAssignments: Prisma.$StaffBranchAssignmentPayload<ExtArgs>[]
+    attendances: Prisma.$StaffAttendancePayload<ExtArgs>[]
+    holidays: Prisma.$ClinicHolidayPayload<ExtArgs>[]
     registeredPatients: Prisma.$PatientPayload<ExtArgs>[]
     patientSequence: Prisma.$BranchPatientSequencePayload<ExtArgs> | null
     visits: Prisma.$PatientVisitPayload<ExtArgs>[]
@@ -2023,6 +2556,9 @@ export interface Prisma__BranchClient<T, Null = never, ExtArgs extends runtime.T
   doctors<T extends Prisma.Branch$doctorsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Branch$doctorsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DoctorPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   staff<T extends Prisma.Branch$staffArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Branch$staffArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StaffPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   users<T extends Prisma.Branch$usersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Branch$usersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  branchAssignments<T extends Prisma.Branch$branchAssignmentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Branch$branchAssignmentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StaffBranchAssignmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  attendances<T extends Prisma.Branch$attendancesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Branch$attendancesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StaffAttendancePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  holidays<T extends Prisma.Branch$holidaysArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Branch$holidaysArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ClinicHolidayPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   registeredPatients<T extends Prisma.Branch$registeredPatientsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Branch$registeredPatientsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PatientPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   patientSequence<T extends Prisma.Branch$patientSequenceArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Branch$patientSequenceArgs<ExtArgs>>): Prisma.Prisma__BranchPatientSequenceClient<runtime.Types.Result.GetResult<Prisma.$BranchPatientSequencePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   visits<T extends Prisma.Branch$visitsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Branch$visitsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PatientVisitPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -2530,6 +3066,78 @@ export type Branch$usersArgs<ExtArgs extends runtime.Types.Extensions.InternalAr
   take?: number
   skip?: number
   distinct?: Prisma.UserScalarFieldEnum | Prisma.UserScalarFieldEnum[]
+}
+
+/**
+ * Branch.branchAssignments
+ */
+export type Branch$branchAssignmentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the StaffBranchAssignment
+   */
+  select?: Prisma.StaffBranchAssignmentSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the StaffBranchAssignment
+   */
+  omit?: Prisma.StaffBranchAssignmentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.StaffBranchAssignmentInclude<ExtArgs> | null
+  where?: Prisma.StaffBranchAssignmentWhereInput
+  orderBy?: Prisma.StaffBranchAssignmentOrderByWithRelationInput | Prisma.StaffBranchAssignmentOrderByWithRelationInput[]
+  cursor?: Prisma.StaffBranchAssignmentWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.StaffBranchAssignmentScalarFieldEnum | Prisma.StaffBranchAssignmentScalarFieldEnum[]
+}
+
+/**
+ * Branch.attendances
+ */
+export type Branch$attendancesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the StaffAttendance
+   */
+  select?: Prisma.StaffAttendanceSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the StaffAttendance
+   */
+  omit?: Prisma.StaffAttendanceOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.StaffAttendanceInclude<ExtArgs> | null
+  where?: Prisma.StaffAttendanceWhereInput
+  orderBy?: Prisma.StaffAttendanceOrderByWithRelationInput | Prisma.StaffAttendanceOrderByWithRelationInput[]
+  cursor?: Prisma.StaffAttendanceWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.StaffAttendanceScalarFieldEnum | Prisma.StaffAttendanceScalarFieldEnum[]
+}
+
+/**
+ * Branch.holidays
+ */
+export type Branch$holidaysArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ClinicHoliday
+   */
+  select?: Prisma.ClinicHolidaySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ClinicHoliday
+   */
+  omit?: Prisma.ClinicHolidayOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ClinicHolidayInclude<ExtArgs> | null
+  where?: Prisma.ClinicHolidayWhereInput
+  orderBy?: Prisma.ClinicHolidayOrderByWithRelationInput | Prisma.ClinicHolidayOrderByWithRelationInput[]
+  cursor?: Prisma.ClinicHolidayWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ClinicHolidayScalarFieldEnum | Prisma.ClinicHolidayScalarFieldEnum[]
 }
 
 /**

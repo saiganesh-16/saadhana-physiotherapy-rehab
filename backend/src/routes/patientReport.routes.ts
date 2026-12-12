@@ -7,7 +7,17 @@ import {
   uploadPatientReport,
 } from "../controllers/patientReport.controller"
 
+import {
+  requireAuth,
+} from "../middleware/auth.middleware"
+
 const router = Router()
+
+/*
+ * Patient diagnostic reports are confidential medical documents.
+ * Authentication is enforced before Multer file processing or file streaming.
+ */
+router.use(requireAuth)
 
 router.post(
   "/:patientNumber",

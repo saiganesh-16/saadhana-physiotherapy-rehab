@@ -1,245 +1,115 @@
-import {
-  ArrowUp,
-  CalendarDays,
-  MapPin,
-  Phone,
-  LockKeyhole,
-} from "lucide-react"
+import { Link } from "react-router-dom"
+import { HeartPulse, LogIn, Phone } from "lucide-react"
+import type { Branch } from "../lib/api"
+import { DEFAULT_WEBSITE_CMS, type CmsContactData } from "../lib/cmsDefaultData"
 
-function Footer() {
-  const currentYear = new Date().getFullYear()
+interface FooterProps {
+  contact?: CmsContactData
+  branches?: Branch[]
+}
+
+const FOOTER_LINKS = [
+  { label: "Home", href: "#home" },
+  { label: "Services", href: "#services" },
+  { label: "Equipment", href: "#equipment" },
+  { label: "Doctors", href: "#doctors" },
+  { label: "Branches", href: "#branches" },
+  { label: "Appointments", href: "#appointment" },
+  { label: "Contact", href: "#contact" },
+]
+
+function Footer({
+  contact = DEFAULT_WEBSITE_CMS.contact,
+  branches = [],
+}: FooterProps) {
+  const activeBranches = branches.filter((b) => b.isActive !== false)
+
+  const handleScroll = (href: string) => {
+    if (href.startsWith("#")) {
+      document.getElementById(href.slice(1))?.scrollIntoView({ behavior: "smooth" })
+    }
+  }
 
   return (
-    <footer className="bg-slate-950 text-white">
-
-      {/* Main Footer */}
-      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-
-        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
-
-          {/* Clinic */}
-          <div className="lg:col-span-2">
-
+    <footer className="relative px-4 pt-6 pb-20 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl rounded-3xl border border-slate-200/85 bg-white/90 p-6 shadow-sm sm:p-8 dark:border-sky-400/25 dark:bg-slate-900/85">
+        <div className="grid gap-8 md:grid-cols-12">
+          {/* Brand Summary */}
+          <div className="space-y-3 md:col-span-5">
             <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600">
-                <span className="text-lg font-bold">
-                  S
-                </span>
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#1D4ED8] to-[#0284C7] text-white shadow-sm dark:from-sky-400 dark:to-blue-600">
+                <HeartPulse className="h-5 w-5" />
               </div>
-
               <div>
-                <h2 className="text-lg font-bold">
-                  SAADHANA
-                </h2>
-
-                <p className="text-xs font-medium tracking-wider text-slate-400">
-                  PHYSIOTHERAPY & LASER CLINIC
+                <p className="text-base font-bold text-[#0F172A] dark:text-white">
+                  Saadhana Physiotherapy &amp; Laser Clinic
+                </p>
+                <p className="text-xs font-semibold text-[#1D4ED8] dark:text-sky-400">
+                  Helping You Move Better. Live Better.
                 </p>
               </div>
             </div>
-
-            <p className="mt-5 max-w-md text-sm leading-6 text-slate-400">
-              Helping patients move better and live better through
-              personalized physiotherapy and rehabilitation care.
-              Clinic and home-visit services are available based on
-              availability.
+            <p className="text-sm leading-relaxed text-[#475569] dark:text-[#DCEBFF]">
+              Comprehensive orthopaedic, neurological, sports, cardiac, and spinal physiotherapy across Visakhapatnam.
             </p>
-
-            <div className="mt-5 flex flex-wrap gap-3">
-
-              <a
-                href="#appointment"
-                className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
-              >
-                <CalendarDays className="h-4 w-4" />
-                Book Appointment
-              </a>
-
-              <a
-                href="tel:+919908919220"
-                className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/15"
-              >
-                <Phone className="h-4 w-4" />
-                Call Clinic
-              </a>
-
+            <div className="inline-flex items-center gap-2 text-sm font-bold text-[#1D4ED8] dark:text-sky-400">
+              <Phone className="h-4 w-4" />
+              <span>{contact.primaryPhone}</span>
             </div>
-
           </div>
 
-          {/* Quick Links */}
-          <div>
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-white">
-              Quick Links
+          {/* Quick Links matching Navbar strictly */}
+          <div className="md:col-span-4">
+            <h3 className="mb-3 text-xs font-semibold tracking-wider text-[#475569] uppercase dark:text-sky-200/80">
+              Quick Navigation
             </h3>
-
-            <ul className="mt-4 space-y-3 text-sm">
-
-              <li>
+            <div className="grid grid-cols-2 gap-2">
+              {FOOTER_LINKS.map((link) => (
                 <a
-                  href="#home"
-                  className="text-slate-400 transition hover:text-white"
+                  key={link.href}
+                  href={link.href}
+                  onClick={(e) => {
+                    e.preventDefault()
+                    handleScroll(link.href)
+                  }}
+                  className="text-sm font-medium text-[#0F172A] transition hover:text-[#1D4ED8] dark:text-[#DCEBFF] dark:hover:text-sky-400"
                 >
-                  Home
+                  {link.label}
                 </a>
-              </li>
+              ))}
+            </div>
+          </div>
 
-              <li>
-                <a
-                  href="#about"
-                  className="text-slate-400 transition hover:text-white"
-                >
-                  About
-                </a>
-              </li>
-
-              <li>
-                <a
-                  href="#services"
-                  className="text-slate-400 transition hover:text-white"
-                >
-                  Services
-                </a>
-              </li>
-
-              <li>
-                <a
-                  href="#doctors"
-                  className="text-slate-400 transition hover:text-white"
-                >
-                  Doctors
-                </a>
-              </li>
-
-              <li>
-                <a
-                  href="#branches"
-                  className="text-slate-400 transition hover:text-white"
-                >
-                  Branches
-                </a>
-              </li>
-
-              <li>
-                <a
-                  href="#contact"
-                  className="text-slate-400 transition hover:text-white"
-                >
-                  Contact
-                </a>
-              </li>
-
+          {/* Branches & Portal */}
+          <div className="space-y-3 md:col-span-3">
+            <h3 className="text-xs font-semibold tracking-wider text-[#475569] uppercase dark:text-sky-200/80">
+              Clinic Branches
+            </h3>
+            <ul className="space-y-1 text-sm text-[#475569] dark:text-[#DCEBFF]">
+              {(activeBranches.length > 0
+                ? activeBranches.map((b) => `${b.name} (${b.branchCode})`)
+                : ["Simhachalam", "Prahaladhapuram", "Kothapalem"]
+              ).map((label) => (
+                <li key={label}>{label}</li>
+              ))}
             </ul>
+            <Link
+              to="/login"
+              className="mt-2 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-[#1D4ED8] transition hover:border-blue-300 hover:bg-blue-50 dark:border-sky-400/30 dark:bg-slate-800 dark:text-sky-300 dark:hover:bg-sky-500/20 dark:hover:text-white"
+            >
+              <LogIn className="h-3.5 w-3.5" />
+              <span>Staff Login Portal</span>
+            </Link>
           </div>
+        </div>
 
-          {/* Locations */}
-          <div>
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-white">
-              Our Locations
-            </h3>
-
-            <div className="mt-4 space-y-4">
-
-              <div className="flex items-start gap-3">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-blue-400" />
-
-                <div>
-                  <p className="text-sm font-semibold text-white">
-                    Simhachalam
-                  </p>
-
-                  <p className="mt-1 text-xs leading-5 text-slate-400">
-                    Main Branch
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-blue-400" />
-
-                <div>
-                  <p className="text-sm font-semibold text-white">
-                    Prahaladhapuram
-                  </p>
-
-                  <p className="mt-1 text-xs leading-5 text-slate-400">
-                    Branch
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-blue-400" />
-
-                <div>
-                  <p className="text-sm font-semibold text-white">
-                    Kothapalem
-                  </p>
-
-                  <p className="mt-1 text-xs leading-5 text-slate-400">
-                    Branch
-                  </p>
-                </div>
-              </div>
-
-            </div>
-          </div>
-
+        <div className="mt-8 flex flex-col items-center justify-between gap-2 border-t border-slate-200/80 pt-5 text-xs text-[#475569] sm:flex-row dark:border-sky-400/20 dark:text-sky-200/80">
+          <p>
+            © {new Date().getFullYear()} Saadhana Physiotherapy &amp; Laser Clinic. All rights reserved.
+          </p>
+          <p>Visakhapatnam, Andhra Pradesh</p>
         </div>
       </div>
-
-      {/* Bottom Bar */}
-      <div className="border-t border-white/10">
-
-        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-
-          <div className="flex flex-col gap-3 text-center sm:flex-row sm:items-center sm:justify-between sm:text-left">
-
-            <p className="text-xs text-slate-500">
-              © {currentYear} Saadhana Physiotherapy & Laser Clinic.
-              All rights reserved.
-            </p>
-
-            <div className="flex flex-wrap items-center justify-center gap-5">
-
-              <a
-                href="#appointment"
-                className="text-xs text-slate-500 transition hover:text-white"
-              >
-                Book Appointment
-              </a>
-
-              <a
-                href="#contact"
-                className="text-xs text-slate-500 transition hover:text-white"
-              >
-                Contact
-              </a>
-
-              {/* Internal Clinic Login */}
-              <a
-                href="/login"
-                className="inline-flex items-center gap-1.5 text-xs text-slate-500 transition hover:text-blue-400"
-              >
-              <LockKeyhole className="h-3.5 w-3.5" />
-                Clinic Login
-              </a>
-
-              <a
-                href="#home"
-                aria-label="Back to top"
-                className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-slate-300 transition hover:bg-white/15 hover:text-white"
-              >
-                <ArrowUp className="h-4 w-4" />
-              </a>
-
-            </div>
-
-          </div>
-
-        </div>
-      </div>
-
     </footer>
   )
 }

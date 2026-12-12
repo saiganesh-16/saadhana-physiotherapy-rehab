@@ -1,219 +1,160 @@
 import { motion } from "framer-motion"
 import {
-  Clock3,
-  MapPin,
+  Clock,
+  Info,
+  Mail,
   MessageCircle,
   Phone,
-  Stethoscope,
+  Sparkles,
 } from "lucide-react"
+import type { Branch } from "../lib/api"
+import { DEFAULT_WEBSITE_CMS, type CmsContactData } from "../lib/cmsDefaultData"
+import Tilt3DCard from "./public/Tilt3DCard"
 
-function Contact() {
+interface ContactProps {
+  contact?: CmsContactData
+  branches?: Branch[]
+}
+
+function sanitizePhoneHref(phone: string): string {
+  const digits = phone.replace(/[^\d+]/g, "")
+  return digits ? `tel:${digits}` : "tel:9908919220"
+}
+
+function sanitizeWhatsAppHref(number: string): string {
+  const digits = number.replace(/\D/g, "")
+  return digits ? `https://wa.me/${digits}` : "https://wa.me/919908919220"
+}
+
+function Contact({
+  contact = DEFAULT_WEBSITE_CMS.contact,
+  branches = [],
+}: ContactProps) {
+  const activeBranches = branches.filter((b) => b.isActive !== false)
+
   return (
-    <section
-      id="contact"
-      className="bg-white py-10 sm:py-12 lg:py-14"
-    >
-      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
-        {/* Heading */}
+    <section id="contact" className="relative px-4 py-14 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 18 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
-          className="text-center max-w-2xl mx-auto"
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{ duration: 0.4 }}
+          className="space-y-8"
         >
-          <div className="inline-flex items-center gap-2 rounded-full bg-blue-100 px-4 py-2 text-sm font-semibold text-blue-700">
-            <Stethoscope className="h-4 w-4" />
-            CONTACT US
+          <div className="max-w-3xl space-y-2.5">
+            <div className="inline-flex items-center gap-2 rounded-full border border-blue-200/80 bg-white/90 px-3.5 py-1 text-xs font-semibold text-[#1D4ED8] shadow-sm dark:border-sky-400/30 dark:bg-slate-900/85 dark:text-sky-400">
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Contact Saadhana Clinic</span>
+            </div>
+            <h2 className="text-3xl font-bold tracking-tight text-[#0F172A] sm:text-4xl dark:text-white">
+              Reach our clinic team directly
+            </h2>
+            <p className="text-base text-[#475569] dark:text-[#DCEBFF]">
+              Questions regarding therapy sessions, branch directions, or doctor schedules? Call or message us directly.
+            </p>
           </div>
 
-          <h2 className="mt-4 text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">
-            We're Here to Help
-          </h2>
+          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+            <Tilt3DCard
+              maxTilt={6}
+              liftY={-5}
+              className="rounded-3xl border border-slate-200/85 bg-white/90 p-6 shadow-sm hover:border-blue-300 dark:border-sky-400/25 dark:bg-slate-900/85"
+            >
+              <a href={sanitizePhoneHref(contact.primaryPhone)} className="group block h-full">
+                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#1D4ED8] to-[#0284C7] text-white shadow-sm dark:from-sky-400 dark:to-blue-600">
+                  <Phone className="h-5 w-5" />
+                </div>
+                <p className="text-xs font-semibold tracking-wider text-[#475569] uppercase dark:text-sky-200/80">
+                  Primary Phone
+                </p>
+                <p className="mt-1 text-lg font-bold text-[#0F172A] group-hover:text-[#1D4ED8] dark:text-white dark:group-hover:text-sky-400">
+                  {contact.primaryPhone}
+                </p>
+              </a>
+            </Tilt3DCard>
 
-          <p className="mt-3 text-base sm:text-lg leading-7 text-slate-600">
-            Contact Saadhana Physiotherapy & Laser Clinic for appointments,
-            physiotherapy care, and home visit enquiries.
-          </p>
-        </motion.div>
+            <Tilt3DCard
+              maxTilt={6}
+              liftY={-5}
+              className="rounded-3xl border border-slate-200/85 bg-white/90 p-6 shadow-sm hover:border-blue-300 dark:border-sky-400/25 dark:bg-slate-900/85"
+            >
+              <a
+                href={sanitizeWhatsAppHref(contact.whatsappNumber)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group block h-full"
+              >
+                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#0284C7] to-[#1D4ED8] text-white shadow-sm dark:from-sky-400 dark:to-blue-600">
+                  <MessageCircle className="h-5 w-5" />
+                </div>
+                <p className="text-xs font-semibold tracking-wider text-[#475569] uppercase dark:text-sky-200/80">
+                  WhatsApp Support
+                </p>
+                <p className="mt-1 text-lg font-bold text-[#0F172A] group-hover:text-[#0284C7] dark:text-white dark:group-hover:text-sky-400">
+                  Chat on WhatsApp
+                </p>
+              </a>
+            </Tilt3DCard>
 
-        {/* Contact Content */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-          className="mt-8 overflow-hidden rounded-3xl bg-slate-900"
-        >
-          <div className="grid lg:grid-cols-2">
+            <Tilt3DCard
+              maxTilt={6}
+              liftY={-5}
+              className="rounded-3xl border border-slate-200/85 bg-white/90 p-6 shadow-sm hover:border-blue-300 dark:border-sky-400/25 dark:bg-slate-900/85"
+            >
+              <a href={`mailto:${contact.email}`} className="group block h-full">
+                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#1D4ED8] to-[#0284C7] text-white shadow-sm dark:from-sky-400 dark:to-blue-600">
+                  <Mail className="h-5 w-5" />
+                </div>
+                <p className="text-xs font-semibold tracking-wider text-[#475569] uppercase dark:text-sky-200/80">
+                  Email Address
+                </p>
+                <p className="mt-1 break-all text-base font-bold text-[#0F172A] group-hover:text-[#1D4ED8] dark:text-white dark:group-hover:text-sky-400">
+                  {contact.email}
+                </p>
+              </a>
+            </Tilt3DCard>
 
-            {/* Left */}
-            <div className="p-6 sm:p-8 lg:p-9">
-
-              <h3 className="text-2xl font-bold text-white">
-                Saadhana Physiotherapy & Laser Clinic
-              </h3>
-
-              <p className="mt-3 text-sm sm:text-base leading-7 text-slate-300">
-                Physiotherapy and rehabilitation care with clinic and
-                home-visit options based on availability.
+            <Tilt3DCard
+              maxTilt={6}
+              liftY={-5}
+              className="rounded-3xl border border-slate-200/85 bg-white/90 p-6 shadow-sm dark:border-sky-400/25 dark:bg-slate-900/85"
+            >
+              <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#0284C7] to-[#1D4ED8] text-white shadow-sm dark:from-sky-400 dark:to-blue-600">
+                <Clock className="h-5 w-5" />
+              </div>
+              <p className="text-xs font-semibold tracking-wider text-[#475569] uppercase dark:text-sky-200/80">
+                Working Hours
               </p>
+              <p className="mt-1 text-sm font-semibold leading-relaxed text-[#0F172A] dark:text-[#DCEBFF]">
+                {contact.workingHours}
+              </p>
+            </Tilt3DCard>
+          </div>
 
-              {/* Contact Details */}
-              <div className="mt-7 space-y-5">
-
-                {/* Phone */}
-                <div className="flex items-start gap-4">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-blue-300">
-                    <Phone className="h-5 w-5" />
-                  </div>
-
-                  <div>
-                    <p className="text-sm font-semibold text-white">
-                      Call Us
-                    </p>
-
-                    <a
-                      href="tel:+919908919220"
-                      className="mt-1 block text-sm text-slate-300 transition hover:text-white"
+          {contact.emergencyNote || activeBranches.length > 0 ? (
+            <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/85 bg-white/90 p-5 shadow-sm sm:flex-row sm:items-center dark:border-sky-400/25 dark:bg-slate-900/85">
+              <div className="flex items-start gap-3">
+                <Info className="mt-0.5 h-5 w-5 shrink-0 text-[#1D4ED8] dark:text-sky-400" />
+                <p className="text-sm text-[#475569] dark:text-[#DCEBFF]">
+                  {contact.emergencyNote}
+                </p>
+              </div>
+              {activeBranches.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                  {activeBranches.map((b) => (
+                    <span
+                      key={b.id}
+                      className="rounded-lg border border-blue-200/80 bg-blue-50/90 px-3 py-1 text-xs font-semibold text-[#1D4ED8] dark:border-sky-400/30 dark:bg-slate-800 dark:text-sky-300"
                     >
-                      99089 19220
-                    </a>
-                  </div>
+                      {b.name}: {b.phone || contact.primaryPhone}
+                    </span>
+                  ))}
                 </div>
-
-                {/* Main Address */}
-                <div className="flex items-start gap-4">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-blue-300">
-                    <MapPin className="h-5 w-5" />
-                  </div>
-
-                  <div>
-                    <p className="text-sm font-semibold text-white">
-                      Main Clinic
-                    </p>
-
-                    <p className="mt-1 text-sm leading-6 text-slate-300">
-                      Simhachalam Main Road, Beside Government Hospital,
-                      Simhachalam, Visakhapatnam - 530028
-                    </p>
-                  </div>
-                </div>
-
-                {/* Home Visits */}
-                <div className="flex items-start gap-4">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-blue-300">
-                    <Stethoscope className="h-5 w-5" />
-                  </div>
-
-                  <div>
-                    <p className="text-sm font-semibold text-white">
-                      Home Visits
-                    </p>
-
-                    <p className="mt-1 text-sm leading-6 text-slate-300">
-                      Home inspection and physiotherapy treatment are
-                      available based on doctor and visit availability.
-                    </p>
-                  </div>
-                </div>
-
-                {/* Timing */}
-                <div className="flex items-start gap-4">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-blue-300">
-                    <Clock3 className="h-5 w-5" />
-                  </div>
-
-                  <div>
-                    <p className="text-sm font-semibold text-white">
-                      Clinic Hours
-                    </p>
-
-                    <p className="mt-1 text-sm text-slate-300">
-                      Please contact the clinic for current timings.
-                    </p>
-                  </div>
-                </div>
-
-              </div>
-
-              {/* Buttons */}
-              <div className="mt-7 flex flex-col sm:flex-row gap-3">
-
-                <a
-                  href="tel:+919908919220"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
-                >
-                  <Phone className="h-4 w-4" />
-                  Call Clinic
-                </a>
-
-                <a
-                  href="https://wa.me/919908919220"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-white/10 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/15"
-                >
-                  <MessageCircle className="h-4 w-4" />
-                  WhatsApp
-                </a>
-
-              </div>
+              ) : null}
             </div>
-
-            {/* Right */}
-            <div className="border-t border-white/10 bg-white/5 p-6 sm:p-8 lg:border-l lg:border-t-0 lg:p-9">
-
-              <p className="text-sm font-semibold uppercase tracking-wider text-blue-300">
-                Our Locations
-              </p>
-
-              <h3 className="mt-3 text-2xl font-bold text-white">
-                Three branches
-              </h3>
-
-              <div className="mt-6 space-y-3">
-
-                <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-                  <p className="font-semibold text-white">
-                    Simhachalam
-                  </p>
-                  <p className="mt-1 text-sm text-slate-400">
-                    Main Branch
-                  </p>
-                </div>
-
-                <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-                  <p className="font-semibold text-white">
-                    Prahaladhapuram
-                  </p>
-                  <p className="mt-1 text-sm text-slate-400">
-                    Branch
-                  </p>
-                </div>
-
-                <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-                  <p className="font-semibold text-white">
-                    Kothapalem
-                  </p>
-                  <p className="mt-1 text-sm text-slate-400">
-                    Branch
-                  </p>
-                </div>
-
-              </div>
-
-              <p className="mt-6 text-sm leading-6 text-slate-400">
-                Visit the Branches section above to view individual
-                locations and open their Google Maps directions.
-              </p>
-
-            </div>
-
-          </div>
+          ) : null}
         </motion.div>
-
       </div>
     </section>
   )

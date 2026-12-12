@@ -154,9 +154,54 @@ function ProtectedRoute({
    * have permission for this page.
    */
   if (!authorized) {
+    const userRole = (() => {
+      try {
+        const u = localStorage.getItem("saadhana_user")
+        return u ? JSON.parse(u).role : ""
+      } catch {
+        return ""
+      }
+    })()
+
+    const homePath =
+      userRole === "STAFF_LEADER"
+        ? "/clinic/patients"
+        : "/dashboard"
+
+    // If already at the fallback destination, render Access Denied to prevent redirect loop
+    if (location.pathname === homePath) {
+      return (
+        <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 p-6 text-center dark:bg-slate-950">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400">
+            <svg
+              className="h-7 w-7"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+              />
+            </svg>
+          </div>
+
+          <h2 className="mt-4 text-xl font-bold text-slate-900 dark:text-white">
+            Access Restricted
+          </h2>
+
+          <p className="mt-2 max-w-md text-sm text-slate-500 dark:text-slate-400">
+            Your account does not have permission to view this section.
+          </p>
+        </div>
+      )
+    }
+
     return (
       <Navigate
-        to="/"
+        to={homePath}
         replace
       />
     )

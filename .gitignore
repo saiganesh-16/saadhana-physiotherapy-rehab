@@ -1,7 +1,12 @@
-﻿# Environment variables and secrets
+# Environment variables and secrets
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+
+# Vercel deployment cache
+.vercel/
 
 # Dependencies
 node_modules/
@@ -19,3 +24,6 @@ backend/uploads/
 # Database backup files
 *.dump
 *.backup
+
+backups/
+SAADHANA PHYSIOTHERAPY.pdf

@@ -2,6 +2,8 @@ import {
   Activity,
   ArrowRight,
   CalendarDays,
+  ChevronLeft,
+  ChevronRight,
   ClipboardList,
   IndianRupee,
   RefreshCw,
@@ -32,8 +34,15 @@ import {
 } from "recharts"
 
 import { useNavigate } from "react-router-dom"
-
-const API = "http://localhost:5000"
+import { useTheme } from "../../hooks/ThemeContext"
+import {
+  dashboardApi,
+  analyticsApi,
+  branchesApi,
+  getSelectedBranchId,
+  type AnalyticsData,
+  type Branch,
+} from "../../lib/api"
 
 type DashboardVisit = {
   id: string
@@ -58,17 +67,13 @@ type DashboardData = {
     totalVisits: number
     newOP: number
     returningPatients: number
+    treatmentRevenue?: number
+    opRevenue?: number
     totalRevenue: number
   }
 
   visits: DashboardVisit[]
-}
-
-type DailyData = {
-  date: string
-  count: number
-  totalRevenue: number
-  visits: DashboardVisit[]
+  opRecords?: any[]
 }
 
 type TrendPoint = {
@@ -94,11 +99,7 @@ type StoredUser = {
   } | null
 }
 
-const BRANCH_IDS: Record<string, string> = {
-  SIM: "cmuqw534m0000x0tlzjz82eji",
-  PRA: "cmuqw535x0001x0tlu41m0r16",
-  KOT: "cmuqw535z0002x0tlntofxd7e",
-}
+const CLINIC_TIMEZONE = "Asia/Kolkata"
 
 function getStoredUser(): StoredUser | null {
   try {
@@ -117,90 +118,81 @@ function getStoredUser(): StoredUser | null {
   }
 }
 
-function getTodayString() {
-  const now = new Date()
+function getClinicTodayString(): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: CLINIC_TIMEZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date())
 
-  return [
-    now.getFullYear(),
-    String(
-      now.getMonth() + 1,
-    ).padStart(2, "0"),
-    String(
-      now.getDate(),
-    ).padStart(2, "0"),
-  ].join("-")
+  const year = parts.find((p) => p.type === "year")?.value || "2026"
+  const month = parts.find((p) => p.type === "month")?.value || "01"
+  const day = parts.find((p) => p.type === "day")?.value || "01"
+  return `${year}-${month}-${day}`
 }
 
-function getPreviousDate(
-  dateString: string,
-  daysAgo: number,
-) {
-  const date = new Date(
-    `${dateString}T12:00:00`,
-  )
-
-  date.setDate(
-    date.getDate() - daysAgo,
-  )
-
-  return [
-    date.getFullYear(),
-    String(
-      date.getMonth() + 1,
-    ).padStart(2, "0"),
-    String(
-      date.getDate(),
-    ).padStart(2, "0"),
-  ].join("-")
+function getClinicCurrentMonth(): string {
+  return getClinicTodayString().slice(0, 7)
 }
 
-function formatChartDate(
-  dateString: string,
-) {
-  const date = new Date(
-    `${dateString}T12:00:00`,
-  )
-
-  return date.toLocaleDateString(
-    "en-IN",
-    {
-      day: "2-digit",
-      month: "short",
-    },
-  )
+function shiftMonth(monthString: string, delta: number): string {
+  const [year, month] = monthString.split("-").map(Number)
+  const d = new Date(Date.UTC(year, month - 1 + delta, 1))
+  const nextYear = d.getUTCFullYear()
+  const nextMonth = String(d.getUTCMonth() + 1).padStart(2, "0")
+  return `${nextYear}-${nextMonth}`
 }
 
-function getSelectedBranchId(
-  user: StoredUser | null,
-) {
-  if (!user) {
-    return ""
+function getMonthBounds(monthString: string): { from: string; to: string } {
+  const [year, month] = monthString.split("-").map(Number)
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate()
+  const yyyy = String(year).padStart(4, "0")
+  const mm = String(month).padStart(2, "0")
+  const dd = String(lastDay).padStart(2, "0")
+  return {
+    from: `${yyyy}-${mm}-01`,
+    to: `${yyyy}-${mm}-${dd}`,
   }
+}
 
-  if (
-    user.role !==
-    "MASTER_DOCTOR"
-  ) {
-    return user.branchId || ""
-  }
+function formatMonthLabel(monthString: string): string {
+  const [year, month] = monthString.split("-").map(Number)
+  const d = new Date(Date.UTC(year, month - 1, 1))
+  return d.toLocaleDateString("en-IN", {
+    timeZone: "UTC",
+    month: "long",
+    year: "numeric",
+  })
+}
 
-  const selected =
-    localStorage.getItem(
-      "saadhana_selected_branch",
-    )
+function formatShortMonthLabel(monthString: string): string {
+  const [year, month] = monthString.split("-").map(Number)
+  const d = new Date(Date.UTC(year, month - 1, 1))
+  return d.toLocaleDateString("en-IN", {
+    timeZone: "UTC",
+    month: "short",
+    year: "numeric",
+  })
+}
 
-  if (
-    !selected ||
-    selected === "ALL"
-  ) {
-    return ""
-  }
+function formatChartDate(dateString: string): string {
+  const [year, month, day] = dateString.split("-").map(Number)
+  const date = new Date(Date.UTC(year, month - 1, day))
 
-  if (BRANCH_IDS[selected]) {
-    return BRANCH_IDS[selected]
-  }
+  return date.toLocaleDateString("en-IN", {
+    timeZone: "UTC",
+    day: "2-digit",
+    month: "short",
+  })
+}
 
-  return selected
+function formatClinicTime(dateInput: string | Date): string {
+  return new Date(dateInput).toLocaleTimeString("en-IN", {
+    timeZone: CLINIC_TIMEZONE,
+    hour: "2-digit",
+    minute: "2-digit",
+  })
 }
 
 function getRoleName(
@@ -232,6 +224,7 @@ function getRoleName(
 
 function getBranchName(
   user: StoredUser | null,
+  branches: Branch[] = [],
 ) {
   if (
     user?.role ===
@@ -249,16 +242,14 @@ function getBranchName(
       return "All Branches"
     }
 
-    if (selected === "SIM") {
-      return "Simhachalam"
-    }
+    const found = branches.find(
+      (b) =>
+        b.id === selected ||
+        b.branchCode.toUpperCase() === selected.toUpperCase(),
+    )
 
-    if (selected === "PRA") {
-      return "Prahaladapuram"
-    }
-
-    if (selected === "KOT") {
-      return "Kothapalem"
+    if (found) {
+      return found.name
     }
 
     return "Selected Branch"
@@ -270,9 +261,135 @@ function getBranchName(
   )
 }
 
+const ANALYTICS_CACHE_TTL_MS = 60_000
+
+const analyticsMonthCache = new Map<
+  string,
+  { data: AnalyticsData; cachedAt: number }
+>()
+const inFlightAnalyticsRequests = new Map<string, Promise<AnalyticsData>>()
+
+function getAnalyticsCacheKey(
+  selectedMonth: string,
+  branchId: string,
+  token: string,
+) {
+  return `${token}::${branchId || "ALL"}::${selectedMonth}`
+}
+
+function clearMonthlyAnalyticsCache() {
+  analyticsMonthCache.clear()
+  inFlightAnalyticsRequests.clear()
+}
+
+async function fetchMonthlyAnalyticsCached(
+  selectedMonth: string,
+  branchId: string,
+  token: string,
+): Promise<AnalyticsData> {
+  const key = getAnalyticsCacheKey(selectedMonth, branchId, token)
+  const cached = analyticsMonthCache.get(key)
+
+  if (cached && Date.now() - cached.cachedAt < ANALYTICS_CACHE_TTL_MS) {
+    return cached.data
+  }
+
+  const existingPromise = inFlightAnalyticsRequests.get(key)
+  if (existingPromise) {
+    return existingPromise
+  }
+
+  const { from, to } = getMonthBounds(selectedMonth)
+  const requestPromise = analyticsApi
+    .getAnalytics({
+      from,
+      to,
+      branchId: branchId || undefined,
+    })
+    .then((res) => {
+      analyticsMonthCache.set(key, {
+        data: res,
+        cachedAt: Date.now(),
+      })
+      return res
+    })
+    .finally(() => {
+      inFlightAnalyticsRequests.delete(key)
+    })
+
+  inFlightAnalyticsRequests.set(key, requestPromise)
+  return requestPromise
+}
+
+function useMonthlyChartData(
+  selectedMonth: string,
+  branchId: string,
+  token: string | null,
+) {
+  const [data, setData] = useState<AnalyticsData | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState("")
+  const [reloadTick, setReloadTick] = useState(0)
+
+  const reload = useCallback(() => {
+    setReloadTick((t) => t + 1)
+  }, [])
+
+  useEffect(() => {
+    if (!token) {
+      setLoading(false)
+      return
+    }
+
+    let cancelled = false
+
+    const fetchMonth = async () => {
+      try {
+        setLoading(true)
+        setError("")
+
+        const res = await fetchMonthlyAnalyticsCached(
+          selectedMonth,
+          branchId,
+          token,
+        )
+
+        if (!cancelled) {
+          setData(res)
+        }
+      } catch (err) {
+        console.error("Monthly chart fetch error:", err)
+        if (!cancelled) {
+          setData(null)
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Failed to load monthly chart data",
+          )
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      }
+    }
+
+    fetchMonth()
+
+    return () => {
+      cancelled = true
+    }
+  }, [selectedMonth, branchId, token, reloadTick])
+
+  return { data, loading, error, reload }
+}
+
 function Dashboard() {
   const navigate =
     useNavigate()
+
+  const { theme } = useTheme()
+  const isDark = theme === "dark"
 
   const user = useMemo(
     () => getStoredUser(),
@@ -284,21 +401,56 @@ function Dashboard() {
       "saadhana_token",
     )
 
+  const [branches, setBranches] = useState<Branch[]>([])
+
+  const [selectedBranchRaw, setSelectedBranchRaw] = useState<string>(() => {
+    return localStorage.getItem("saadhana_selected_branch") || "ALL"
+  })
+
+  // Load branches dynamically from the backend
+  useEffect(() => {
+    let isMounted = true
+
+    const loadBranchList = async () => {
+      try {
+        const res = await branchesApi.getAll()
+        if (isMounted && res.success && Array.isArray(res.branches)) {
+          setBranches(res.branches)
+        }
+      } catch (err) {
+        console.error("Dashboard branch list load error:", err)
+      }
+    }
+
+    loadBranchList()
+    return () => {
+      isMounted = false
+    }
+  }, [])
+
+  // Listen for branch selection changes in ClinicLayout or other tabs
+  useEffect(() => {
+    const handleBranchChange = () => {
+      setSelectedBranchRaw(
+        localStorage.getItem("saadhana_selected_branch") || "ALL",
+      )
+    }
+
+    window.addEventListener("saadhana_branch_changed", handleBranchChange)
+    window.addEventListener("storage", handleBranchChange)
+
+    return () => {
+      window.removeEventListener("saadhana_branch_changed", handleBranchChange)
+      window.removeEventListener("storage", handleBranchChange)
+    }
+  }, [])
+
   const [data, setData] =
     useState<DashboardData | null>(
       null,
     )
 
-  const [trend, setTrend] =
-    useState<TrendPoint[]>([])
-
-  const [treatments, setTreatments] =
-    useState<TreatmentPoint[]>([])
-
   const [loading, setLoading] =
-    useState(true)
-
-  const [chartsLoading, setChartsLoading] =
     useState(true)
 
   const [error, setError] =
@@ -307,14 +459,47 @@ function Dashboard() {
   const [lastUpdated, setLastUpdated] =
     useState<Date | null>(null)
 
-  const branchId =
-    getSelectedBranchId(user)
+  // Independent month states for each of the 3 charts
+  const [patientMonth, setPatientMonth] = useState<string>(() =>
+    getClinicCurrentMonth(),
+  )
+  const [revenueMonth, setRevenueMonth] = useState<string>(() =>
+    getClinicCurrentMonth(),
+  )
+  const [treatmentMonth, setTreatmentMonth] = useState<string>(() =>
+    getClinicCurrentMonth(),
+  )
 
-  const branchName =
-    getBranchName(user)
+  const branchId = useMemo(() => {
+    return getSelectedBranchId()
+  }, [user, selectedBranchRaw, branches])
+
+  const branchName = useMemo(() => {
+    return getBranchName(user, branches)
+  }, [user, selectedBranchRaw, branches])
 
   const roleName =
     getRoleName(user)
+
+  const patientChart = useMonthlyChartData(patientMonth, branchId, token)
+  const revenueChart = useMonthlyChartData(revenueMonth, branchId, token)
+  const treatmentChart = useMonthlyChartData(treatmentMonth, branchId, token)
+
+  const maxAllowedMonth = useMemo(() => {
+    return (
+      patientChart.data?.currentMonth ||
+      revenueChart.data?.currentMonth ||
+      treatmentChart.data?.currentMonth ||
+      getClinicCurrentMonth()
+    )
+  }, [
+    patientChart.data?.currentMonth,
+    revenueChart.data?.currentMonth,
+    treatmentChart.data?.currentMonth,
+  ])
+
+  const chartsLoading =
+    patientChart.loading || revenueChart.loading || treatmentChart.loading
 
   const loadDashboard =
     useCallback(
@@ -329,45 +514,15 @@ function Dashboard() {
           setError("")
 
           const today =
-            getTodayString()
-
-          const query =
-            new URLSearchParams()
-
-          query.set(
-            "date",
-            today,
-          )
-
-          if (branchId) {
-            query.set(
-              "branchId",
-              branchId,
-            )
-          }
-
-          const response =
-            await fetch(
-              `${API}/api/dashboard/summary?${query.toString()}`,
-              {
-                headers: {
-                  Authorization:
-                    `Bearer ${token}`,
-                },
-              },
-            )
+            getClinicTodayString()
 
           const result =
-            await response.json()
-
-          if (!response.ok) {
-            throw new Error(
-              result.message ||
-                "Failed to load dashboard",
+            await dashboardApi.getSummary(
+              today,
+              branchId || undefined,
             )
-          }
 
-          setData(result)
+          setData(result as any)
 
           setLastUpdated(
             new Date(),
@@ -391,194 +546,17 @@ function Dashboard() {
       ],
     )
 
-  const loadCharts =
-    useCallback(
-      async () => {
-        if (!token) {
-          return
-        }
-
-        try {
-          setChartsLoading(true)
-
-          const today =
-            getTodayString()
-
-          const dates =
-            Array.from(
-              {
-                length: 7,
-              },
-              (_, index) =>
-                getPreviousDate(
-                  today,
-                  6 - index,
-                ),
-            )
-
-          const requests =
-            dates.map(
-              async (date) => {
-                const query =
-                  new URLSearchParams()
-
-                query.set(
-                  "date",
-                  date,
-                )
-
-                if (branchId) {
-                  query.set(
-                    "branchId",
-                    branchId,
-                  )
-                }
-
-                const response =
-                  await fetch(
-                    `${API}/api/patients/daily/by-date?${query.toString()}`,
-                    {
-                      headers: {
-                        Authorization:
-                          `Bearer ${token}`,
-                      },
-                    },
-                  )
-
-                if (!response.ok) {
-                  throw new Error(
-                    `Failed to load data for ${date}`,
-                  )
-                }
-
-                return (
-                  await response.json()
-                ) as DailyData
-              },
-            )
-
-          const results =
-            await Promise.all(
-              requests,
-            )
-
-          const trendData =
-            results.map(
-              (item) => ({
-                date: item.date,
-                label:
-                  formatChartDate(
-                    item.date,
-                  ),
-                patients:
-                  item.count,
-                revenue:
-                  Number(
-                    item.totalRevenue ||
-                      0,
-                  ),
-              }),
-            )
-
-          setTrend(trendData)
-
-          /*
-           * Treatment statistics are calculated
-           * from real visits returned by the
-           * backend for the selected 7-day period.
-           */
-          const treatmentMap =
-            new Map<
-              string,
-              number
-            >()
-
-          results.forEach(
-            (day) => {
-              day.visits.forEach(
-                (visit) => {
-                  const names =
-                    visit.treatments
-                      .split(",")
-                      .map(
-                        (item) =>
-                          item.trim(),
-                      )
-                      .filter(
-                        Boolean,
-                      )
-
-                  names.forEach(
-                    (name) => {
-                      treatmentMap.set(
-                        name,
-                        (treatmentMap.get(
-                          name,
-                        ) || 0) + 1,
-                      )
-                    },
-                  )
-                },
-              )
-            },
-          )
-
-          const treatmentData =
-            Array.from(
-              treatmentMap.entries(),
-            )
-              .map(
-                ([name, count]) => ({
-                  name,
-                  count,
-                }),
-              )
-              .sort(
-                (a, b) =>
-                  b.count - a.count,
-              )
-              .slice(0, 8)
-
-          setTreatments(
-            treatmentData,
-          )
-        } catch (error) {
-          console.error(
-            "Dashboard chart error:",
-            error,
-          )
-
-          /*
-           * Do not manufacture chart values.
-           * If the historical endpoint is unavailable,
-           * the charts simply remain empty.
-           */
-          setTrend([])
-          setTreatments([])
-        } finally {
-          setChartsLoading(false)
-        }
-      },
-      [
-        branchId,
-        token,
-      ],
-    )
-
   useEffect(() => {
     loadDashboard()
-    loadCharts()
-  }, [
-    loadDashboard,
-    loadCharts,
-  ])
+  }, [loadDashboard])
 
   const refreshDashboard =
     async () => {
-      await Promise.all([
-        loadDashboard(),
-        loadCharts(),
-      ])
+      clearMonthlyAnalyticsCache()
+      patientChart.reload()
+      revenueChart.reload()
+      treatmentChart.reload()
+      await loadDashboard()
     }
 
   const summary =
@@ -587,24 +565,119 @@ function Dashboard() {
   const visits =
     data?.visits || []
 
+  const opRecords =
+    (data as any)?.opRecords || []
+
+  const combinedActivity = useMemo(() => {
+    const items: {
+      id: string
+      type: "VISIT" | "NEW_OP"
+      patientName: string
+      patientNumber: string
+      detail: string
+      amount: number
+      time: string
+      timestamp: number
+    }[] = []
+
+    visits.forEach((v) => {
+      const timeStr = v.visitDate
+        ? formatClinicTime(v.visitDate)
+        : ""
+      items.push({
+        id: `visit-${v.id}`,
+        type: "VISIT",
+        patientName: v.patient.name,
+        patientNumber: v.patient.patientNumber,
+        detail: v.treatments || "Physiotherapy Treatment",
+        amount: Number(v.amount || 0),
+        time: timeStr,
+        timestamp: new Date(v.visitDate).getTime() || 0,
+      })
+    })
+
+    opRecords.forEach((op: any) => {
+      const dateObj = op.createdAt
+        ? new Date(op.createdAt)
+        : new Date(op.opDate)
+      const timeStr = op.createdAt
+        ? formatClinicTime(dateObj)
+        : "Consultation"
+      items.push({
+        id: `op-${op.id}`,
+        type: "NEW_OP",
+        patientName: op.patient.name,
+        patientNumber: op.patient.patientNumber,
+        detail: op.problem || "Initial OP Consultation",
+        amount: Number(op.amount || 0),
+        time: timeStr,
+        timestamp: dateObj.getTime() || 0,
+      })
+    })
+
+    items.sort((a, b) => b.timestamp - a.timestamp)
+    return items.slice(0, 6)
+  }, [visits, opRecords])
+
   const todayRevenue =
     Number(
       summary?.totalRevenue || 0,
     )
 
-  const totalTrendPatients =
-    trend.reduce(
-      (total, item) =>
-        total + item.patients,
-      0,
-    )
+  const patientTrend: TrendPoint[] = useMemo(() => {
+    const rows = patientChart.data?.dailyStats
+    if (!Array.isArray(rows)) return []
+    return rows.map((item) => ({
+      date: item.date,
+      label: formatChartDate(item.date),
+      patients: item.patients,
+      revenue: Number(item.revenue || 0),
+    }))
+  }, [patientChart.data])
 
-  const totalTrendRevenue =
-    trend.reduce(
-      (total, item) =>
-        total + item.revenue,
-      0,
-    )
+  const revenueTrend: TrendPoint[] = useMemo(() => {
+    const rows = revenueChart.data?.dailyStats
+    if (!Array.isArray(rows)) return []
+    return rows.map((item) => ({
+      date: item.date,
+      label: formatChartDate(item.date),
+      patients: item.patients,
+      revenue: Number(item.revenue || 0),
+    }))
+  }, [revenueChart.data])
+
+  const treatmentStats: TreatmentPoint[] = useMemo(() => {
+    const rows = treatmentChart.data?.treatmentStats
+    if (!Array.isArray(rows)) return []
+    return rows
+  }, [treatmentChart.data])
+
+  const totalPatientMonthCount = useMemo(
+    () =>
+      patientTrend.reduce(
+        (total, item) => total + item.patients,
+        0,
+      ),
+    [patientTrend],
+  )
+
+  const totalRevenueMonthAmount = useMemo(
+    () =>
+      revenueTrend.reduce(
+        (total, item) => total + item.revenue,
+        0,
+      ),
+    [revenueTrend],
+  )
+
+  const totalTreatmentSelections = useMemo(
+    () =>
+      treatmentStats.reduce(
+        (total, item) => total + item.count,
+        0,
+      ),
+    [treatmentStats],
+  )
 
   return (
     <div className="space-y-6 pb-10">
@@ -758,7 +831,11 @@ function Dashboard() {
               ? "—"
               : `₹${todayRevenue.toFixed(2)}`
           }
-          description="OP + visit revenue"
+          description={
+            loading
+              ? "OP + visit revenue"
+              : `₹${Number(summary?.treatmentRevenue || 0).toFixed(2)} visits + ₹${Number(summary?.opRevenue || 0).toFixed(2)} OP`
+          }
           icon={IndianRupee}
           iconClass="bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400"
         />
@@ -766,7 +843,7 @@ function Dashboard() {
       </section>
 
       {/* ===================================================== */}
-      {/* 7 DAY ANALYTICS */}
+      {/* MONTHLY ANALYTICS */}
       {/* ===================================================== */}
 
       <section className="grid gap-6 xl:grid-cols-2">
@@ -775,122 +852,172 @@ function Dashboard() {
 
         <DashboardCard
           title="Patient Activity"
-          description="Actual recorded patient visits over the last 7 days."
+          description={`Daily patient visits and OP consultations for ${formatMonthLabel(patientMonth)}.`}
           icon={TrendingUp}
           action={
-            <span className="text-xs font-medium text-slate-400">
-              7 days
-            </span>
+            <MonthNavigator
+              chartName="Patient Activity"
+              selectedMonth={patientMonth}
+              earliestMonth={patientChart.data?.earliestMonth ?? null}
+              maxMonth={maxAllowedMonth}
+              loading={patientChart.loading}
+              onPrev={() =>
+                setPatientMonth((prev) => shiftMonth(prev, -1))
+              }
+              onNext={() =>
+                setPatientMonth((prev) => {
+                  const next = shiftMonth(prev, 1)
+                  return next <= maxAllowedMonth ? next : prev
+                })
+              }
+            />
           }
         >
 
-          {chartsLoading ? (
+          {patientChart.loading ? (
             <ChartLoading />
-          ) : trend.length === 0 ? (
+          ) : patientChart.error ? (
             <ChartEmpty
-              message="No historical visit data available."
+              message="Unable to load Patient Activity"
+              description={patientChart.error}
+            />
+          ) : patientTrend.length === 0 ? (
+            <ChartEmpty
+              message={`No historical visit data available for ${formatMonthLabel(patientMonth)}.`}
             />
           ) : (
-            <div className="h-[280px] w-full">
-              <ResponsiveContainer
-                width="100%"
-                height="100%"
+            <div className="w-full overflow-x-auto pb-2">
+              <div
+                style={{
+                  minWidth: `${Math.max(760, patientTrend.length * 36)}px`,
+                  height: 280,
+                }}
               >
-                <AreaChart
-                  data={trend}
-                  margin={{
-                    top: 10,
-                    right: 10,
-                    left: -20,
-                    bottom: 0,
-                  }}
+                <ResponsiveContainer
+                  width="100%"
+                  height="100%"
                 >
-                  <defs>
-                    <linearGradient
-                      id="patientGradient"
-                      x1="0"
-                      y1="0"
-                      x2="0"
-                      y2="1"
-                    >
-                      <stop
-                        offset="0%"
-                        stopColor="#3b82f6"
-                        stopOpacity={0.28}
-                      />
-
-                      <stop
-                        offset="100%"
-                        stopColor="#3b82f6"
-                        stopOpacity={0.02}
-                      />
-                    </linearGradient>
-                  </defs>
-
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    vertical={false}
-                    stroke="#e2e8f0"
-                  />
-
-                  <XAxis
-                    dataKey="label"
-                    tick={{
-                      fontSize: 12,
-                      fill: "#64748b",
+                  <AreaChart
+                    data={patientTrend}
+                    margin={{
+                      top: 10,
+                      right: 12,
+                      left: -20,
+                      bottom: 0,
                     }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
+                  >
+                    <defs>
+                      <linearGradient
+                        id="patientGradient"
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="1"
+                      >
+                        <stop
+                          offset="0%"
+                          stopColor="#3b82f6"
+                          stopOpacity={0.28}
+                        />
 
-                  <YAxis
-                    allowDecimals={false}
-                    tick={{
-                      fontSize: 12,
-                      fill: "#64748b",
-                    }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
+                        <stop
+                          offset="100%"
+                          stopColor="#3b82f6"
+                          stopOpacity={0.02}
+                        />
+                      </linearGradient>
+                    </defs>
 
-                  <Tooltip
-                    contentStyle={{
-                      borderRadius: 12,
-                      border:
-                        "1px solid #e2e8f0",
-                      background:
-                        "white",
-                    }}
-                    formatter={(
-                      value,
-                    ) => [
-                      value,
-                      "Patients",
-                    ]}
-                  />
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      vertical={false}
+                      stroke={isDark ? "#1e293b" : "#e2e8f0"}
+                    />
 
-                  <Area
-                    type="monotone"
-                    dataKey="patients"
-                    stroke="#3b82f6"
-                    strokeWidth={3}
-                    fill="url(#patientGradient)"
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
+                    <XAxis
+                      dataKey="label"
+                      interval={0}
+                      tick={{
+                        fontSize: 11,
+                        fill: isDark ? "#94a3b8" : "#64748b",
+                      }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+
+                    <YAxis
+                      allowDecimals={false}
+                      tick={{
+                        fontSize: 12,
+                        fill: isDark ? "#94a3b8" : "#64748b",
+                      }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+
+                    <Tooltip
+                      contentStyle={{
+                        borderRadius: 12,
+                        border: isDark
+                          ? "1px solid #334155"
+                          : "1px solid #e2e8f0",
+                        background: isDark ? "#0f172a" : "#ffffff",
+                        color: isDark ? "#f8fafc" : "#0f172a",
+                      }}
+                      formatter={(
+                        value,
+                      ) => [
+                        value,
+                        "Patients",
+                      ]}
+                    />
+
+                    <Area
+                      type="monotone"
+                      dataKey="patients"
+                      stroke="#3b82f6"
+                      strokeWidth={3}
+                      fill="url(#patientGradient)"
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
             </div>
           )}
 
-          {!chartsLoading &&
-            trend.length > 0 && (
-              <div className="mt-4 border-t border-slate-100 pt-4 dark:border-slate-800">
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  7-day recorded visits
-                </p>
+          {!patientChart.loading &&
+            !patientChart.error &&
+            patientTrend.length > 0 && (
+              <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-t border-slate-100 pt-4 dark:border-slate-800">
+                <div className="flex flex-wrap items-end gap-6">
+                  <div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {formatShortMonthLabel(patientMonth)} unique patients
+                    </p>
 
-                <p className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
-                  {totalTrendPatients}
-                </p>
+                    <p className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
+                      {patientChart.data?.summary?.totalPatients ??
+                        totalPatientMonthCount}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Total patient-days
+                    </p>
+
+                    <p className="mt-1 text-lg font-bold text-slate-700 dark:text-slate-200">
+                      {totalPatientMonthCount}
+                    </p>
+                  </div>
+                </div>
+
+                {patientChart.data?.summary && (
+                  <p className="text-xs text-slate-400 dark:text-slate-500">
+                    {patientChart.data.summary.totalVisits} visits •{" "}
+                    {patientChart.data.summary.totalOP} new OP
+                  </p>
+                )}
               </div>
             )}
 
@@ -900,131 +1027,168 @@ function Dashboard() {
 
         <DashboardCard
           title="Revenue Trend"
-          description="Actual patient visit amounts recorded over the last 7 days."
+          description={`Daily recorded billing (visits + OP) for ${formatMonthLabel(revenueMonth)}.`}
           icon={IndianRupee}
           action={
-            <span className="text-xs font-medium text-slate-400">
-              7 days
-            </span>
+            <MonthNavigator
+              chartName="Revenue Trend"
+              selectedMonth={revenueMonth}
+              earliestMonth={revenueChart.data?.earliestMonth ?? null}
+              maxMonth={maxAllowedMonth}
+              loading={revenueChart.loading}
+              onPrev={() =>
+                setRevenueMonth((prev) => shiftMonth(prev, -1))
+              }
+              onNext={() =>
+                setRevenueMonth((prev) => {
+                  const next = shiftMonth(prev, 1)
+                  return next <= maxAllowedMonth ? next : prev
+                })
+              }
+            />
           }
         >
 
-          {chartsLoading ? (
+          {revenueChart.loading ? (
             <ChartLoading />
-          ) : trend.length === 0 ? (
+          ) : revenueChart.error ? (
             <ChartEmpty
-              message="No historical revenue data available."
+              message="Unable to load Revenue Trend"
+              description={revenueChart.error}
+            />
+          ) : revenueTrend.length === 0 ? (
+            <ChartEmpty
+              message={`No historical billing data available for ${formatMonthLabel(revenueMonth)}.`}
             />
           ) : (
-            <div className="h-[280px] w-full">
-              <ResponsiveContainer
-                width="100%"
-                height="100%"
+            <div className="w-full overflow-x-auto pb-2">
+              <div
+                style={{
+                  minWidth: `${Math.max(760, revenueTrend.length * 36)}px`,
+                  height: 280,
+                }}
               >
-                <AreaChart
-                  data={trend}
-                  margin={{
-                    top: 10,
-                    right: 10,
-                    left: -10,
-                    bottom: 0,
-                  }}
+                <ResponsiveContainer
+                  width="100%"
+                  height="100%"
                 >
-                  <defs>
-                    <linearGradient
-                      id="revenueGradient"
-                      x1="0"
-                      y1="0"
-                      x2="0"
-                      y2="1"
-                    >
-                      <stop
-                        offset="0%"
-                        stopColor="#10b981"
-                        stopOpacity={0.25}
-                      />
-
-                      <stop
-                        offset="100%"
-                        stopColor="#10b981"
-                        stopOpacity={0.02}
-                      />
-                    </linearGradient>
-                  </defs>
-
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    vertical={false}
-                    stroke="#e2e8f0"
-                  />
-
-                  <XAxis
-                    dataKey="label"
-                    tick={{
-                      fontSize: 12,
-                      fill: "#64748b",
+                  <AreaChart
+                    data={revenueTrend}
+                    margin={{
+                      top: 10,
+                      right: 12,
+                      left: -10,
+                      bottom: 0,
                     }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
+                  >
+                    <defs>
+                      <linearGradient
+                        id="revenueGradient"
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="1"
+                      >
+                        <stop
+                          offset="0%"
+                          stopColor="#10b981"
+                          stopOpacity={0.25}
+                        />
 
-                  <YAxis
-                    tick={{
-                      fontSize: 12,
-                      fill: "#64748b",
-                    }}
-                    axisLine={false}
-                    tickLine={false}
-                    tickFormatter={(
-                      value,
-                    ) =>
-                      `₹${value}`
-                    }
-                  />
+                        <stop
+                          offset="100%"
+                          stopColor="#10b981"
+                          stopOpacity={0.02}
+                        />
+                      </linearGradient>
+                    </defs>
 
-                  <Tooltip
-                    contentStyle={{
-                      borderRadius: 12,
-                      border:
-                        "1px solid #e2e8f0",
-                      background:
-                        "white",
-                    }}
-                    formatter={(
-                      value,
-                    ) => [
-                      `₹${Number(
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      vertical={false}
+                      stroke={isDark ? "#1e293b" : "#e2e8f0"}
+                    />
+
+                    <XAxis
+                      dataKey="label"
+                      interval={0}
+                      tick={{
+                        fontSize: 11,
+                        fill: isDark ? "#94a3b8" : "#64748b",
+                      }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+
+                    <YAxis
+                      tick={{
+                        fontSize: 12,
+                        fill: isDark ? "#94a3b8" : "#64748b",
+                      }}
+                      axisLine={false}
+                      tickLine={false}
+                      tickFormatter={(
                         value,
-                      ).toFixed(2)}`,
-                      "Revenue",
-                    ]}
-                  />
+                      ) =>
+                        `₹${value}`
+                      }
+                    />
 
-                  <Area
-                    type="monotone"
-                    dataKey="revenue"
-                    stroke="#10b981"
-                    strokeWidth={3}
-                    fill="url(#revenueGradient)"
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
+                    <Tooltip
+                      contentStyle={{
+                        borderRadius: 12,
+                        border: isDark
+                          ? "1px solid #334155"
+                          : "1px solid #e2e8f0",
+                        background: isDark ? "#0f172a" : "#ffffff",
+                        color: isDark ? "#f8fafc" : "#0f172a",
+                      }}
+                      formatter={(
+                        value,
+                      ) => [
+                        `₹${Number(
+                          value,
+                        ).toFixed(2)}`,
+                        "Recorded billing",
+                      ]}
+                    />
+
+                    <Area
+                      type="monotone"
+                      dataKey="revenue"
+                      stroke="#10b981"
+                      strokeWidth={3}
+                      fill="url(#revenueGradient)"
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
             </div>
           )}
 
-          {!chartsLoading &&
-            trend.length > 0 && (
-              <div className="mt-4 border-t border-slate-100 pt-4 dark:border-slate-800">
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  7-day recorded revenue
-                </p>
+          {!revenueChart.loading &&
+            !revenueChart.error &&
+            revenueTrend.length > 0 && (
+              <div className="mt-4 flex flex-wrap items-end justify-between gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
+                <div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {formatShortMonthLabel(revenueMonth)} recorded billing
+                  </p>
 
-                <p className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
-                  ₹
-                  {totalTrendRevenue.toFixed(
-                    2,
-                  )}
-                </p>
+                  <p className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
+                    ₹
+                    {totalRevenueMonthAmount.toFixed(
+                      2,
+                    )}
+                  </p>
+                </div>
+
+                {revenueChart.data?.summary && (
+                  <p className="text-xs text-slate-400 dark:text-slate-500">
+                    ₹{Number(revenueChart.data.summary.treatmentRevenue || 0).toFixed(2)} visits +{" "}
+                    ₹{Number(revenueChart.data.summary.opRevenue || 0).toFixed(2)} OP
+                  </p>
+                )}
               </div>
             )}
 
@@ -1042,86 +1206,137 @@ function Dashboard() {
 
         <DashboardCard
           title="Treatment Usage"
-          description="Treatment selections recorded in the last 7 days."
+          description={`Treatment selections recorded in ${formatMonthLabel(treatmentMonth)}.`}
           icon={Activity}
+          action={
+            <MonthNavigator
+              chartName="Treatment Usage"
+              selectedMonth={treatmentMonth}
+              earliestMonth={treatmentChart.data?.earliestMonth ?? null}
+              maxMonth={maxAllowedMonth}
+              loading={treatmentChart.loading}
+              onPrev={() =>
+                setTreatmentMonth((prev) => shiftMonth(prev, -1))
+              }
+              onNext={() =>
+                setTreatmentMonth((prev) => {
+                  const next = shiftMonth(prev, 1)
+                  return next <= maxAllowedMonth ? next : prev
+                })
+              }
+            />
+          }
         >
 
-          {chartsLoading ? (
+          {treatmentChart.loading ? (
             <ChartLoading />
-          ) : treatments.length === 0 ? (
+          ) : treatmentChart.error ? (
             <ChartEmpty
-              message="No treatment records available."
+              message="Unable to load Treatment Usage"
+              description={treatmentChart.error}
+            />
+          ) : treatmentStats.length === 0 ? (
+            <ChartEmpty
+              message={`No treatment records in ${formatMonthLabel(treatmentMonth)}.`}
             />
           ) : (
-            <div className="h-[300px] w-full">
-              <ResponsiveContainer
-                width="100%"
-                height="100%"
+            <div className="max-h-[340px] w-full overflow-x-auto overflow-y-auto pb-2">
+              <div
+                style={{
+                  minWidth: 360,
+                  height: Math.max(280, treatmentStats.length * 38),
+                }}
               >
-                <BarChart
-                  data={treatments}
-                  layout="vertical"
-                  margin={{
-                    top: 5,
-                    right: 15,
-                    left: 10,
-                    bottom: 5,
-                  }}
+                <ResponsiveContainer
+                  width="100%"
+                  height="100%"
                 >
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    horizontal={false}
-                    stroke="#e2e8f0"
-                  />
-
-                  <XAxis
-                    type="number"
-                    allowDecimals={false}
-                    tick={{
-                      fontSize: 12,
-                      fill: "#64748b",
+                  <BarChart
+                    data={treatmentStats}
+                    layout="vertical"
+                    margin={{
+                      top: 5,
+                      right: 15,
+                      left: 10,
+                      bottom: 5,
                     }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
+                  >
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      horizontal={false}
+                      stroke={isDark ? "#1e293b" : "#e2e8f0"}
+                    />
 
-                  <YAxis
-                    type="category"
-                    dataKey="name"
-                    width={125}
-                    tick={{
-                      fontSize: 11,
-                      fill: "#64748b",
-                    }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
+                    <XAxis
+                      type="number"
+                      allowDecimals={false}
+                      tick={{
+                        fontSize: 12,
+                        fill: isDark ? "#94a3b8" : "#64748b",
+                      }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
 
-                  <Tooltip
-                    contentStyle={{
-                      borderRadius: 12,
-                      border:
-                        "1px solid #e2e8f0",
-                      background:
-                        "white",
-                    }}
-                  />
+                    <YAxis
+                      type="category"
+                      dataKey="name"
+                      width={130}
+                      tick={{
+                        fontSize: 11,
+                        fill: isDark ? "#94a3b8" : "#64748b",
+                      }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
 
-                  <Bar
-                    dataKey="count"
-                    fill="#6366f1"
-                    radius={[
-                      0,
-                      6,
-                      6,
-                      0,
-                    ]}
-                    barSize={18}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
+                    <Tooltip
+                      contentStyle={{
+                        borderRadius: 12,
+                        border: isDark
+                          ? "1px solid #334155"
+                          : "1px solid #e2e8f0",
+                        background: isDark ? "#0f172a" : "#ffffff",
+                        color: isDark ? "#f8fafc" : "#0f172a",
+                      }}
+                    />
+
+                    <Bar
+                      dataKey="count"
+                      fill="#6366f1"
+                      radius={[
+                        0,
+                        6,
+                        6,
+                        0,
+                      ]}
+                      barSize={18}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
             </div>
           )}
+
+          {!treatmentChart.loading &&
+            !treatmentChart.error &&
+            treatmentStats.length > 0 && (
+              <div className="mt-4 flex flex-wrap items-end justify-between gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
+                <div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {formatShortMonthLabel(treatmentMonth)} treatment selections
+                  </p>
+
+                  <p className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
+                    {totalTreatmentSelections}
+                  </p>
+                </div>
+
+                <p className="text-xs text-slate-400 dark:text-slate-500">
+                  {treatmentStats.length} active modalities
+                </p>
+              </div>
+            )}
 
         </DashboardCard>
 
@@ -1222,16 +1437,7 @@ function Dashboard() {
                           </td>
 
                           <td className="px-4 py-4 text-slate-600 dark:text-slate-300">
-                            {new Date(
-                              visit.visitDate,
-                            ).toLocaleTimeString(
-                              "en-IN",
-                              {
-                                hour: "2-digit",
-                                minute:
-                                  "2-digit",
-                              },
-                            )}
+                            {formatClinicTime(visit.visitDate)}
                           </td>
 
                           <td className="max-w-[240px] px-4 py-4 text-slate-600 dark:text-slate-300">
@@ -1280,75 +1486,71 @@ function Dashboard() {
           icon={Activity}
         >
 
-          {visits.length === 0 ? (
+          {combinedActivity.length === 0 ? (
             <ChartEmpty
               message="No activity yet"
-              description="Patient visits and treatment activity will appear here as records are added."
+              description="Patient visits and OP consultations will appear here as records are added."
             />
           ) : (
             <div className="space-y-4">
 
-              {visits
-                .slice(0, 5)
-                .map(
-                  (visit) => (
-                    <div
-                      key={
-                        visit.id
-                      }
-                      className="flex items-center gap-3 rounded-xl border border-slate-100 p-3 dark:border-slate-800"
-                    >
+              {combinedActivity.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-center gap-3 rounded-xl border border-slate-100 p-3 dark:border-slate-800"
+                >
 
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400">
-                        <Activity
-                          size={18}
-                        />
-                      </div>
+                  <div
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                      item.type === "NEW_OP"
+                        ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400"
+                        : "bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400"
+                    }`}
+                  >
+                    {item.type === "NEW_OP" ? (
+                      <UserPlus size={18} />
+                    ) : (
+                      <Activity size={18} />
+                    )}
+                  </div>
 
-                      <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1">
 
-                        <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
-                          {
-                            visit
-                              .patient
-                              .name
-                          }
-                        </p>
-
-                        <p className="truncate text-xs text-slate-500 dark:text-slate-400">
-                          {
-                            visit
-                              .patient
-                              .patientNumber
-                          }{" "}
-                          •{" "}
-                          {
-                            visit.treatments
-                          }
-                        </p>
-
-                      </div>
-
-                      <div className="shrink-0 text-right">
-
-                        <p className="text-sm font-bold text-slate-900 dark:text-white">
-                          ₹
-                          {Number(
-                            visit.amount,
-                          ).toFixed(
-                            0,
-                          )}
-                        </p>
-
-                        <p className="text-[10px] text-slate-400">
-                          recorded
-                        </p>
-
-                      </div>
-
+                    <div className="flex items-center gap-2">
+                      <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
+                        {item.patientName}
+                      </p>
+                      <span
+                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                          item.type === "NEW_OP"
+                            ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300"
+                            : "bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300"
+                        }`}
+                      >
+                        {item.type === "NEW_OP" ? "New OP Consult" : "Visit"}
+                      </span>
                     </div>
-                  ),
-                )}
+
+                    <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                      {item.patientNumber} • {item.detail}
+                    </p>
+
+                  </div>
+
+                  <div className="shrink-0 text-right">
+
+                    <p className="text-sm font-bold text-slate-900 dark:text-white">
+                      ₹{item.amount.toFixed(0)}
+                    </p>
+
+                    <p className="text-[10px] text-slate-400">
+                      {item.time || "recorded"}
+                    </p>
+
+                  </div>
+
+                </div>
+              ))}
 
             </div>
           )}
@@ -1569,6 +1771,72 @@ function MetricCard({
   )
 }
 
+function MonthNavigator({
+  chartName,
+  selectedMonth,
+  earliestMonth,
+  maxMonth,
+  loading,
+  onPrev,
+  onNext,
+}: {
+  chartName: string
+  selectedMonth: string
+  earliestMonth: string | null
+  maxMonth: string
+  loading: boolean
+  onPrev: () => void
+  onNext: () => void
+}) {
+  const isAtFutureLimit = selectedMonth >= maxMonth
+  const isAtEarliestLimit =
+    earliestMonth === null || selectedMonth <= earliestMonth
+
+  return (
+    <div
+      className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-800/70"
+      role="group"
+      aria-label={`${chartName} month navigation`}
+    >
+      <button
+        type="button"
+        onClick={onPrev}
+        disabled={loading || isAtEarliestLimit}
+        aria-label={`Previous month for ${chartName}`}
+        title={
+          earliestMonth
+            ? isAtEarliestLimit
+              ? `Earliest available month (${formatShortMonthLabel(earliestMonth)})`
+              : `Previous month (${formatShortMonthLabel(shiftMonth(selectedMonth, -1))})`
+            : "No earlier records available"
+        }
+        className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-600 transition hover:bg-white hover:text-blue-600 disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-300 dark:hover:bg-slate-900 dark:hover:text-blue-400"
+      >
+        <ChevronLeft size={16} />
+      </button>
+
+      <span className="min-w-[92px] px-1.5 text-center text-xs font-semibold text-slate-700 dark:text-slate-200">
+        {formatShortMonthLabel(selectedMonth)}
+      </span>
+
+      <button
+        type="button"
+        onClick={onNext}
+        disabled={loading || isAtFutureLimit}
+        aria-label={`Next month for ${chartName}`}
+        title={
+          isAtFutureLimit
+            ? "Cannot navigate to future months"
+            : `Next month (${formatShortMonthLabel(shiftMonth(selectedMonth, 1))})`
+        }
+        className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-600 transition hover:bg-white hover:text-blue-600 disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-300 dark:hover:bg-slate-900 dark:hover:text-blue-400"
+      >
+        <ChevronRight size={16} />
+      </button>
+    </div>
+  )
+}
+
 function DashboardCard({
   title,
   description,
@@ -1585,7 +1853,7 @@ function DashboardCard({
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
 
-      <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4 dark:border-slate-800">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800">
 
         <div className="flex min-w-0 items-start gap-3">
 

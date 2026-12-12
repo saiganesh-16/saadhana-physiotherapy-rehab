@@ -1,199 +1,221 @@
 import { motion } from "framer-motion"
 import {
-  ArrowUpRight,
   Building2,
+  Calendar,
+  Clock,
   ExternalLink,
   MapPin,
-  Navigation,
   Phone,
-  Star,
 } from "lucide-react"
+import type { Branch } from "../lib/api"
+import { DEFAULT_BRANCHES, DEFAULT_WEBSITE_CMS } from "../lib/cmsDefaultData"
+import Tilt3DCard from "./public/Tilt3DCard"
 
-function Branches() {
-  const branches = [
-    {
-      name: "Simhachalam",
-      label: "Main Branch",
-      address:
-        "Simhachalam main road, Beside Government hospital, opp. Simha grand, Old Adavivaram, Sri Sai Nagar, Simhachalam, Adavivaram, Andhra Pradesh 530028",
-      phone: "9908919220",
-      mapUrl:
-        "https://maps.app.goo.gl/dksFfHWRPR3wShWR9",
-      featured: true,
-    },
-    {
-      name: "Prahaladhapuram",
-      label: "Branch",
-      address:
-        "Opposite Simhadri Women & Child Hospital, Simhachalam Road, Prahaladhapuram, Visakhapatnam",
-      phone: "",
-      mapUrl:
-        "https://maps.app.goo.gl/DDVdUNPt6NaHK9hv9",
-      featured: false,
-    },
-    {
-      name: "Kothapalem",
-      label: "Branch",
-      address:
-        "Sadhana physiotherapy clinic, near Apollo pharmacy, beside rehman biryani, Appala Narasimha Colony, Chandra Nagar, Kothapalem, Visakhapatnam, Pullambotlapalem, Andhra Pradesh 530027",
-      phone: "",
-      mapUrl:
-        "https://maps.app.goo.gl/6aYn8L4dA6trrmGS6",
-      featured: false,
-    },
-  ]
+interface BranchesProps {
+  branches?: Branch[]
+  loading?: boolean
+  primaryPhone?: string
+}
+
+const KNOWN_BRANCH_MAP_URLS: Record<string, string> = {
+  SIM: "https://maps.app.goo.gl/Q9xSZds9ssAerPPG8",
+  KOT: "https://maps.app.goo.gl/EjAim2WCcWzuc24x5",
+}
+
+function isTrustedGoogleMapsUrl(url: string): boolean {
+  const lower = url.toLowerCase()
+  const hasHttpProtocol =
+    lower.startsWith("https://") || lower.startsWith("http://")
+  if (!hasHttpProtocol) return false
+  return (
+    lower.includes("google.com/maps") ||
+    lower.includes("maps.app.goo.gl") ||
+    lower.includes("goo.gl/maps")
+  )
+}
+
+export function resolveBranchMapUrl(branch: Branch): string {
+  const rawMapUrl = branch.mapUrl?.trim()
+  if (rawMapUrl && isTrustedGoogleMapsUrl(rawMapUrl)) {
+    return rawMapUrl
+  }
+
+  const code = branch.branchCode?.trim().toUpperCase()
+  const nameLower = branch.name?.trim().toLowerCase() || ""
+
+  if (code === "SIM" || nameLower.includes("simhachalam")) {
+    return KNOWN_BRANCH_MAP_URLS.SIM
+  }
+  if (code === "KOT" || nameLower.includes("kothapalem")) {
+    return KNOWN_BRANCH_MAP_URLS.KOT
+  }
+
+  const query = `Saadhana Physiotherapy & Laser Clinic ${branch.name} ${
+    branch.address || "Visakhapatnam"
+  }`
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    query,
+  )}`
+}
+
+function sanitizePhoneHref(phone: string): string {
+  const digits = phone.replace(/[^\d+]/g, "")
+  return digits ? `tel:${digits}` : "tel:9908919220"
+}
+
+function Branches({
+  branches = DEFAULT_BRANCHES,
+  loading = false,
+  primaryPhone = DEFAULT_WEBSITE_CMS.contact.primaryPhone,
+}: BranchesProps) {
+  const rawActive = branches.filter((b) => b.isActive !== false)
+  const activeBranches = rawActive.length > 0 ? rawActive : DEFAULT_BRANCHES
+
+  const handleBookBranch = () => {
+    document.getElementById("appointment")?.scrollIntoView({ behavior: "smooth" })
+  }
 
   return (
-    <section
-      id="branches"
-      className="relative overflow-hidden bg-slate-50 py-14 sm:py-16 lg:py-20"
-    >
-      {/* Background decoration */}
-      <div className="pointer-events-none absolute -left-40 top-20 h-80 w-80 rounded-full bg-blue-100/50 blur-3xl" />
-      <div className="pointer-events-none absolute -right-40 bottom-20 h-96 w-96 rounded-full bg-indigo-100/40 blur-3xl" />
-
-      <div className="relative mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-
-        {/* Heading */}
+    <section id="branches" className="relative px-4 py-14 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl">
+        {/* Section Header */}
         <motion.div
-          initial={{ opacity: 0, y: 25 }}
+          initial={{ opacity: 0, y: 18 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.6 }}
-          className="mx-auto max-w-3xl text-center"
+          transition={{ duration: 0.35 }}
+          className="mb-10 max-w-3xl space-y-2.5"
         >
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-100 text-blue-700">
-            <MapPin className="h-7 w-7" />
+          <div className="inline-flex items-center gap-2 rounded-full border border-blue-200/80 bg-white/95 px-3.5 py-1 text-xs font-semibold text-[#1D4ED8] shadow-sm dark:border-sky-400/30 dark:bg-slate-900/95 dark:text-sky-400">
+            <Building2 className="h-3.5 w-3.5" />
+            <span>Clinic Network &amp; Locations</span>
           </div>
-
-          <p className="mt-5 text-sm font-semibold uppercase tracking-[0.2em] text-blue-600">
-            Our Locations
-          </p>
-
-          <h2 className="mt-3 text-3xl font-bold tracking-tight text-blue-950 sm:text-4xl lg:text-5xl">
-            Find a Saadhana clinic near you
+          <h2 className="text-3xl font-bold tracking-tight text-[#0F172A] sm:text-4xl dark:text-white">
+            Accessible Saadhana branches across Visakhapatnam
           </h2>
-
-          <p className="mt-5 text-base leading-7 text-slate-600 sm:text-lg">
-            Visit one of our three clinic locations for physiotherapy care and
-            rehabilitation support.
+          <p className="text-base text-[#475569] dark:text-[#DCEBFF]">
+            Live branch directory connected to clinic operations. Select your nearest center to view timings, phone contact, or open Google Maps directions.
           </p>
         </motion.div>
 
-        {/* Branch cards */}
-        <div className="mt-10 grid gap-6 lg:grid-cols-3">
-          {branches.map((branch, index) => (
-            <motion.article
-              key={branch.name}
-              initial={{ opacity: 0, y: 25 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.15 }}
-              transition={{
-                duration: 0.5,
-                delay: index * 0.08,
-              }}
-              className={`group relative overflow-hidden rounded-[2rem] border bg-white p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-blue-950/5 sm:p-7 ${
-                branch.featured
-                  ? "border-blue-200 ring-1 ring-blue-100"
-                  : "border-slate-200"
-              }`}
-            >
-              {/* Main branch badge */}
-              {branch.featured && (
-                <div className="absolute right-5 top-5 inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">
-                  <Star className="h-3.5 w-3.5 fill-current" />
-                  Main Branch
-                </div>
-              )}
-
-              {/* Icon */}
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-700 transition duration-300 group-hover:bg-blue-900 group-hover:text-white">
-                <Building2 className="h-7 w-7" />
-              </div>
-
-              <p className="mt-6 text-xs font-semibold uppercase tracking-[0.16em] text-blue-600">
-                {branch.label}
-              </p>
-
-              <h3 className="mt-2 text-2xl font-bold text-blue-950">
-                {branch.name}
-              </h3>
-
-              {/* Address */}
-              <div className="mt-5 flex items-start gap-3">
-                <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" />
-
-                <p className="text-sm leading-6 text-slate-600">
-                  {branch.address}
-                </p>
-              </div>
-
-              {/* Phone */}
-              {branch.phone ? (
-                <a
-                  href={`tel:+91${branch.phone}`}
-                  className="mt-4 flex items-center gap-3 text-sm font-medium text-slate-700 transition hover:text-blue-700"
-                >
-                  <Phone className="h-5 w-5 text-blue-600" />
-                  +91 {branch.phone}
-                </a>
-              ) : (
-                <div className="mt-4 flex items-center gap-3 text-sm text-slate-500">
-                  <Phone className="h-5 w-5 text-slate-400" />
-                  Contact clinic for branch details
-                </div>
-              )}
-
-              {/* Map button */}
+        {/* Loading State */}
+        {loading && activeBranches.length === 0 ? (
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {[0, 1, 2].map((skeleton) => (
+              <div
+                key={skeleton}
+                className="h-64 animate-pulse rounded-3xl border border-slate-200/85 bg-white/95 p-6 dark:border-sky-400/25 dark:bg-slate-900/95"
+              />
+            ))}
+          </div>
+        ) : activeBranches.length === 0 ? (
+          <div className="rounded-3xl border border-slate-200/85 bg-white/95 p-8 text-center shadow-sm dark:border-sky-400/25 dark:bg-slate-900/95">
+            <p className="text-base font-bold text-[#0F172A] dark:text-white">
+              Branch information is temporarily unavailable.
+            </p>
+            <p className="mt-1.5 text-sm text-[#475569] dark:text-[#DCEBFF]">
+              Please call{" "}
               <a
-                href={branch.mapUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-7 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-900 px-4 py-3 text-sm font-semibold text-white transition duration-300 hover:bg-blue-800"
+                href={sanitizePhoneHref(primaryPhone)}
+                className="font-semibold text-[#1D4ED8] underline dark:text-sky-400"
               >
-                <Navigation className="h-4 w-4" />
-                Open in Google Maps
-                <ExternalLink className="h-4 w-4" />
-              </a>
+                {primaryPhone}
+              </a>{" "}
+              for directions and clinic timings.
+            </p>
+          </div>
+        ) : (
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {activeBranches.map((branch, idx) => {
+              const mapHref = resolveBranchMapUrl(branch)
+              const branchPhone = branch.phone?.trim() || primaryPhone
+              const timings =
+                branch.openingTime && branch.closingTime
+                  ? `${branch.openingTime} – ${branch.closingTime}`
+                  : "9:00 AM – 9:00 PM"
 
-              {/* Bottom accent */}
-              <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
-                <span className="text-xs text-slate-500">
-                  Saadhana Physiotherapy & Laser Clinic
-                </span>
+              return (
+                <motion.div
+                  key={branch.id}
+                  initial={{ opacity: 0, y: 18 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.15 }}
+                  transition={{ duration: 0.3, delay: idx * 0.04 }}
+                  className="h-full"
+                >
+                  <Tilt3DCard
+                    maxTilt={6}
+                    liftScale={1.02}
+                    className="rounded-3xl border border-slate-200/85 bg-white/95 p-6 shadow-sm hover:border-blue-300 dark:border-sky-400/25 dark:bg-slate-900/95 dark:hover:border-sky-400/50"
+                  >
+                    <article className="flex h-full flex-col justify-between">
+                      <div>
+                        <div className="mb-4 flex items-center justify-between gap-2">
+                          <span className="rounded-lg border border-blue-200/80 bg-blue-50 px-3 py-1 text-xs font-bold tracking-wider text-[#1D4ED8] uppercase dark:border-sky-400/30 dark:bg-sky-500/15 dark:text-sky-300">
+                            {branch.branchCode}
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-[#0284C7] dark:bg-sky-500/20 dark:text-sky-300">
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#1D4ED8] dark:bg-sky-400" />
+                            Active Clinic
+                          </span>
+                        </div>
 
-                <ArrowUpRight className="h-4 w-4 text-slate-300 transition group-hover:text-blue-600" />
-              </div>
-            </motion.article>
-          ))}
-        </div>
+                        <h3 className="text-lg font-bold text-[#0F172A] sm:text-xl dark:text-white">
+                          {branch.name}
+                        </h3>
 
-        {/* Location CTA */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
-          className="mt-10 rounded-2xl border border-blue-100 bg-blue-50 p-5 text-center sm:p-6"
-        >
-          <p className="text-sm font-semibold text-blue-950">
-            Need help finding the right branch?
-          </p>
+                        <div className="mt-4 space-y-2.5 text-sm text-[#475569] dark:text-[#DCEBFF]">
+                          {branch.address ? (
+                            <div className="flex items-start gap-2.5">
+                              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#1D4ED8] dark:text-sky-400" />
+                              <span>{branch.address}</span>
+                            </div>
+                          ) : null}
 
-          <p className="mt-2 text-sm text-slate-600">
-            Contact the clinic team and we can help you with the appropriate
-            location and appointment information.
-          </p>
+                          <div className="flex items-center gap-2.5">
+                            <Clock className="h-4 w-4 shrink-0 text-[#1D4ED8] dark:text-sky-400" />
+                            <span>{timings}</span>
+                          </div>
 
-          <a
-            href="tel:+919908919220"
-            className="mt-4 inline-flex items-center gap-2 font-semibold text-blue-700 hover:text-blue-900"
-          >
-            <Phone className="h-4 w-4" />
-            Call the clinic
-            <ArrowUpRight className="h-4 w-4" />
-          </a>
-        </motion.div>
+                          <div className="flex items-center gap-2.5">
+                            <Phone className="h-4 w-4 shrink-0 text-[#1D4ED8] dark:text-sky-400" />
+                            <a
+                              href={sanitizePhoneHref(branchPhone)}
+                              className="font-semibold text-[#0F172A] transition hover:text-[#1D4ED8] dark:text-white dark:hover:text-sky-400"
+                            >
+                              {branchPhone}
+                            </a>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="mt-6 flex flex-wrap items-center gap-2.5 border-t border-slate-200/80 pt-4 dark:border-sky-400/20">
+                        <button
+                          type="button"
+                          onClick={handleBookBranch}
+                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#1D4ED8] to-[#0284C7] px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:from-[#1E40AF] hover:to-[#0369A1] dark:from-sky-400 dark:to-blue-600"
+                        >
+                          <Calendar className="h-3.5 w-3.5" />
+                          <span>Book Here</span>
+                        </button>
+
+                        <a
+                          href={mapHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#1D4ED8] transition hover:border-blue-300 hover:bg-blue-50 dark:border-sky-400/30 dark:bg-slate-800 dark:text-sky-300 dark:hover:bg-sky-500/20"
+                        >
+                          <span>Get Directions</span>
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
+                      </div>
+                    </article>
+                  </Tilt3DCard>
+                </motion.div>
+              )
+            })}
+          </div>
+        )}
       </div>
     </section>
   )

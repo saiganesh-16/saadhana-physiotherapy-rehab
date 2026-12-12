@@ -1,6 +1,7 @@
 import {
   Activity,
   BarChart3,
+  Building2,
   CalendarCheck,
   ChevronLeft,
   ChevronRight,
@@ -37,6 +38,7 @@ import {
 } from "react-router-dom"
 
 import { useTheme } from "../hooks/ThemeContext"
+import { branchesApi, clearAuthData, type Branch } from "../lib/api"
 
 type ClinicLayoutProps = {
   children: ReactNode
@@ -70,44 +72,6 @@ type NavigationItem = {
   path: string
   icon: typeof Users
 }
-
-type BranchOption = {
-  code: string
-  name: string
-  branchId: string
-}
-
-/*
-|--------------------------------------------------------------------------
-| BRANCHES
-|--------------------------------------------------------------------------
-|
-| These are the three official clinic branches.
-|
-| For now the selector controls the selected branch in the frontend.
-| In a later step we will connect this selection to the backend so
-| Master Doctor analytics, patients, OP and revenue actually filter
-| by branch.
-|
-*/
-
-const MASTER_BRANCHES: BranchOption[] = [
-  {
-    code: "SIM",
-    name: "Simhachalam",
-    branchId: "SIM",
-  },
-  {
-    code: "PRA",
-    name: "Prahaladapuram",
-    branchId: "PRA",
-  },
-  {
-    code: "KOT",
-    name: "Kothapalem",
-    branchId: "KOT",
-  },
-]
 
 /*
 |--------------------------------------------------------------------------
@@ -150,6 +114,11 @@ const MASTER_DOCTOR_NAVIGATION: NavigationItem[] = [
     label: "Treatments",
     path: "/clinic/treatments",
     icon: Stethoscope,
+  },
+  {
+    label: "Branches",
+    path: "/clinic/branches",
+    icon: Building2,
   },
   {
     label: "Staff",
@@ -285,6 +254,16 @@ const STAFF_LEADER_NAVIGATION: NavigationItem[] = [
     icon: CalendarCheck,
   },
   {
+    label: "Visits",
+    path: "/clinic/visits",
+    icon: Activity,
+  },
+  {
+    label: "Revenue",
+    path: "/clinic/revenue",
+    icon: Wallet,
+  },
+  {
     label: "Attendance",
     path: "/clinic/attendance",
     icon: Clock3,
@@ -326,6 +305,37 @@ function ClinicLayout({
     selectedBranch,
     setSelectedBranch,
   ] = useState("ALL")
+
+  const [
+    branches,
+    setBranches,
+  ] = useState<Branch[]>([])
+
+  /*
+  |--------------------------------------------------------------------------
+  | LOAD BRANCHES DYNAMICALLY
+  |--------------------------------------------------------------------------
+  */
+
+  useEffect(() => {
+    let isMounted = true
+
+    const loadBranches = async () => {
+      try {
+        const res = await branchesApi.getAll()
+        if (isMounted && res.success && Array.isArray(res.branches)) {
+          setBranches(res.branches)
+        }
+      } catch (err) {
+        console.error("Failed to load branches in ClinicLayout:", err)
+      }
+    }
+
+    loadBranches()
+    return () => {
+      isMounted = false
+    }
+  }, [])
 
   /*
   |--------------------------------------------------------------------------
@@ -478,10 +488,10 @@ function ClinicLayout({
   const selectedBranchName =
     selectedBranch === "ALL"
       ? "All Branches"
-      : MASTER_BRANCHES.find(
+      : branches.find(
           (branch) =>
-            branch.branchId ===
-            selectedBranch,
+            branch.id === selectedBranch ||
+            branch.branchCode.toUpperCase() === selectedBranch.toUpperCase(),
         )?.name ||
         "All Branches"
 
@@ -498,23 +508,18 @@ function ClinicLayout({
   */
 
   const changeMasterBranch = (
-    branchId: string,
+    branchIdOrCode: string,
   ) => {
-    setSelectedBranch(branchId)
+    setSelectedBranch(branchIdOrCode)
 
     localStorage.setItem(
       "saadhana_selected_branch",
-      branchId,
+      branchIdOrCode,
     )
 
-    /*
-     * For now this only changes the selected
-     * branch in the interface.
-     *
-     * In the next backend step we will make
-     * dashboard, patients, OP, visits, revenue
-     * and analytics actually use this selection.
-     */
+    window.dispatchEvent(
+      new Event("saadhana_branch_changed"),
+    )
   }
 
   /*
@@ -524,16 +529,9 @@ function ClinicLayout({
   */
 
   const logout = () => {
-    localStorage.removeItem(
-      "saadhana_token",
-    )
-
-    localStorage.removeItem(
-      "saadhana_user",
-    )
-
-    localStorage.removeItem(
-      "saadhana_selected_branch",
+    clearAuthData()
+    window.dispatchEvent(
+      new Event("saadhana_branch_changed"),
     )
 
     navigate("/login", {
@@ -740,9 +738,18 @@ function ClinicLayout({
             <div className="mt-5 border-t border-slate-200 pt-4 dark:border-slate-800">
 
               {!sidebarCollapsed && (
-                <p className="px-6 pb-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                  Branches
-                </p>
+                <div className="flex items-center justify-between px-6 pb-2">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                    Branches
+                  </p>
+                  <NavLink
+                    to="/clinic/branches"
+                    title="Manage Clinic Branch Network"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                  >
+                    <span>Manage</span>
+                  </NavLink>
+                </div>
               )}
 
               {/* ALL BRANCHES */}
@@ -783,69 +790,74 @@ function ClinicLayout({
                 )}
 
                 {sidebarCollapsed && (
-                  <span className="pointer-events-none absolute left-[68px] z-[200] hidden whitespace-nowrap rounded-lg bg-slate-900 px-3 py-2 text-xs text-white shadow-xl group-hover:block">
+                  <span className="pointer-events-none absolute left-[68px] z-[200] hidden whitespace-nowrap rounded-lg bg-slate-900 px-3 py-2 text-xs text-white shadow-xl group-hover:block dark:bg-white dark:text-slate-900">
                     All Branches
                   </span>
                 )}
               </button>
 
               {/* INDIVIDUAL BRANCHES */}
-              {MASTER_BRANCHES.map(
-                (branch) => (
-                  <button
-                    key={
-                      branch.branchId
-                    }
-                    type="button"
-                    onClick={() =>
-                      changeMasterBranch(
-                        branch.branchId,
-                      )
-                    }
-                    title={
-                      sidebarCollapsed
-                        ? branch.name
-                        : undefined
-                    }
-                    className={[
-                      "group relative mx-3 mt-1 flex w-[calc(100%-24px)] items-center rounded-xl transition-all",
+              {branches.map(
+                (branch) => {
+                  const isSelected =
+                    selectedBranch === branch.id ||
+                    selectedBranch.toUpperCase() ===
+                      branch.branchCode.toUpperCase()
 
-                      sidebarCollapsed
-                        ? "justify-center px-0 py-3"
-                        : "gap-3 px-3 py-3",
+                  return (
+                    <button
+                      key={branch.id}
+                      type="button"
+                      onClick={() =>
+                        changeMasterBranch(
+                          branch.id,
+                        )
+                      }
+                      title={
+                        sidebarCollapsed
+                          ? branch.name
+                          : undefined
+                      }
+                      className={[
+                        "group relative mx-3 mt-1 flex w-[calc(100%-24px)] items-center rounded-xl transition-all",
 
-                      selectedBranch ===
-                      branch.branchId
-                        ? "bg-blue-600 text-white shadow-sm"
-                        : "text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white",
-                    ].join(" ")}
-                  >
+                        sidebarCollapsed
+                          ? "justify-center px-0 py-3"
+                          : "gap-3 px-3 py-3",
 
-                    <span className={[
-                      "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold",
+                        isSelected
+                          ? "bg-blue-600 text-white shadow-sm"
+                          : "text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white",
+                      ].join(" ")}
+                    >
 
-                      selectedBranch ===
-                      branch.branchId
-                        ? "bg-white/20 text-white"
-                        : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-300",
-                    ].join(" ")}>
-                      {branch.code}
-                    </span>
+                      <span
+                        className={[
+                          "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold",
 
-                    {!sidebarCollapsed && (
-                      <span className="truncate text-sm font-medium">
-                        {branch.name}
+                          isSelected
+                            ? "bg-white/20 text-white"
+                            : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-300",
+                        ].join(" ")}
+                      >
+                        {branch.branchCode}
                       </span>
-                    )}
 
-                    {sidebarCollapsed && (
-                      <span className="pointer-events-none absolute left-[68px] z-[200] hidden whitespace-nowrap rounded-lg bg-slate-900 px-3 py-2 text-xs text-white shadow-xl group-hover:block">
-                        {branch.name}
-                      </span>
-                    )}
+                      {!sidebarCollapsed && (
+                        <span className="truncate text-sm font-medium">
+                          {branch.name}
+                        </span>
+                      )}
 
-                  </button>
-                ),
+                      {sidebarCollapsed && (
+                        <span className="pointer-events-none absolute left-[68px] z-[200] hidden whitespace-nowrap rounded-lg bg-slate-900 px-3 py-2 text-xs text-white shadow-xl group-hover:block dark:bg-white dark:text-slate-900">
+                          {branch.name}
+                        </span>
+                      )}
+
+                    </button>
+                  )
+                },
               )}
 
             </div>

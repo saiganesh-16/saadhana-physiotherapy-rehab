@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import {
   CalendarDays,
   ChevronLeft,
@@ -6,11 +6,23 @@ import {
   Search,
   Users,
   IndianRupee,
+  Building2,
+  Loader2,
+  X,
 } from "lucide-react"
+import {
+  treatmentsApi,
+  patientsApi,
+  getSelectedBranchId,
+  getRegistrationBranchId,
+  getCachedBranches,
+} from "../../lib/api"
+import type { DailyVisit } from "../../lib/api"
 
 type Treatment = {
   id: string
   name: string
+  defaultPrice: number | string
 }
 
 type Patient = {
@@ -20,17 +32,11 @@ type Patient = {
   age: number
   gender: string
   phone: string
-}
-
-type DailyVisit = {
-  id: string
-  visitDate: string
-  treatments: string
-  amount: number
-  patient: Patient
-  branch?: {
+  registeredBranch?: {
+    id: string
     name: string
-  }
+    branchCode?: string
+  } | null
 }
 
 function getToday() {
@@ -83,11 +89,144 @@ function DailyOP() {
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
 
-  const user = JSON.parse(
-    localStorage.getItem("saadhana_user") || "{}",
-  )
+  const [branchVersion, setBranchVersion] = useState(0)
 
-  const branchId = user.branchId
+  // Autocomplete search states
+  const [suggestions, setSuggestions] = useState<Patient[]>([])
+  const [isSearching, setIsSearching] = useState(false)
+  const [showDropdown, setShowDropdown] = useState(false)
+  const [selectedIndex, setSelectedIndex] = useState(-1)
+  const [searchError, setSearchError] = useState<string | null>(null)
+
+  const searchRequestIdRef = useRef(0)
+  const searchContainerRef = useRef<HTMLDivElement>(null)
+  const skipNextSearchRef = useRef(false)
+
+  // Debounced autocomplete search
+  useEffect(() => {
+    if (skipNextSearchRef.current) {
+      skipNextSearchRef.current = false
+      return
+    }
+
+    const trimmed = searchNumber.trim()
+    if (!trimmed) {
+      setSuggestions([])
+      setShowDropdown(false)
+      setSearchError(null)
+      return
+    }
+
+    const timer = setTimeout(async () => {
+      const currentReqId = ++searchRequestIdRef.current
+      setIsSearching(true)
+      setSearchError(null)
+
+      try {
+        const currentBranch = getSelectedBranchId()
+        const branchParam =
+          currentBranch && currentBranch !== "ALL" ? currentBranch : undefined
+
+        const data = await patientsApi.search({
+          search: trimmed,
+          branchId: branchParam,
+          limit: 8,
+        })
+
+        if (currentReqId === searchRequestIdRef.current) {
+          setSuggestions((data.patients as Patient[]) || [])
+          setShowDropdown(true)
+          setSelectedIndex(-1)
+        }
+      } catch (err) {
+        if (currentReqId === searchRequestIdRef.current) {
+          setSuggestions([])
+          setSearchError(err instanceof Error ? err.message : "Search failed")
+          setShowDropdown(true)
+        }
+      } finally {
+        if (currentReqId === searchRequestIdRef.current) {
+          setIsSearching(false)
+        }
+      }
+    }, 300)
+
+    return () => clearTimeout(timer)
+  }, [searchNumber])
+
+  // Click outside listener for dropdown
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        searchContainerRef.current &&
+        !searchContainerRef.current.contains(e.target as Node)
+      ) {
+        setShowDropdown(false)
+      }
+    }
+
+    document.addEventListener("mousedown", handleClickOutside)
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside)
+    }
+  }, [])
+
+  const selectSuggestion = (p: Patient) => {
+    skipNextSearchRef.current = true
+    setPatient(p)
+    setSearchNumber(`${p.patientNumber} — ${p.name}`)
+    setShowDropdown(false)
+    setSuggestions([])
+    setSelectedIndex(-1)
+    setError("")
+    setMessage(`Selected patient ${p.patientNumber} (${p.name})`)
+  }
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (showDropdown && suggestions.length > 0) {
+      if (e.key === "ArrowDown") {
+        e.preventDefault()
+        setSelectedIndex((prev) => (prev < suggestions.length - 1 ? prev + 1 : 0))
+        return
+      }
+      if (e.key === "ArrowUp") {
+        e.preventDefault()
+        setSelectedIndex((prev) => (prev > 0 ? prev - 1 : suggestions.length - 1))
+        return
+      }
+      if (e.key === "Enter" && selectedIndex >= 0 && suggestions[selectedIndex]) {
+        e.preventDefault()
+        selectSuggestion(suggestions[selectedIndex])
+        return
+      }
+      if (e.key === "Escape") {
+        e.preventDefault()
+        setShowDropdown(false)
+        setSelectedIndex(-1)
+        return
+      }
+    }
+
+    if (e.key === "Enter") {
+      e.preventDefault()
+      searchPatient()
+    }
+  }
+
+  // Listen for branch changes across the application
+  useEffect(() => {
+    const handleBranchChange = () => {
+      setBranchVersion((v) => v + 1)
+    }
+
+    window.addEventListener("saadhana_branch_changed", handleBranchChange)
+    window.addEventListener("storage", handleBranchChange)
+
+    return () => {
+      window.removeEventListener("saadhana_branch_changed", handleBranchChange)
+      window.removeEventListener("storage", handleBranchChange)
+    }
+  }, [])
 
   useEffect(() => {
     fetchTreatments()
@@ -95,15 +234,22 @@ function DailyOP() {
 
   useEffect(() => {
     fetchDailyPatients()
-  }, [selectedDate, branchId])
+  }, [selectedDate, branchVersion])
+
+  const suggestedTotal = useMemo(() => {
+    return selectedTreatments.reduce((sum, id) => {
+      const t = treatments.find((item) => item.id === id)
+      return sum + (t ? Number(t.defaultPrice || 0) : 0)
+    }, 0)
+  }, [selectedTreatments, treatments])
+
+  const branches = getCachedBranches()
+  const activeBranchId = getRegistrationBranchId()
+  const activeBranch = branches.find((b) => b.id === activeBranchId)
 
   const fetchTreatments = async () => {
     try {
-      const response = await fetch(
-        "http://localhost:5000/api/treatments",
-      )
-
-      const data = await response.json()
+      const data = await treatmentsApi.getAll()
 
       if (data.success) {
         setTreatments(data.treatments || [])
@@ -118,21 +264,11 @@ function DailyOP() {
       setLoading(true)
       setError("")
 
-      let url =
-        `http://localhost:5000/api/patients/daily/by-date?date=${selectedDate}`
-
-      if (branchId) {
-        url += `&branchId=${branchId}`
-      }
-
-      const response = await fetch(url)
-      const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(
-          data.message || "Failed to fetch daily patients",
-        )
-      }
+      const currentBranch = getSelectedBranchId()
+      const data = await patientsApi.getDailyVisits(
+        selectedDate,
+        currentBranch || undefined,
+      )
 
       setDailyVisits(data.visits || [])
       setTotalRevenue(Number(data.totalRevenue || 0))
@@ -153,30 +289,48 @@ function DailyOP() {
   }
 
   const searchPatient = async () => {
-    if (!searchNumber.trim()) {
-      setError("Enter a patient number")
+    const trimmed = searchNumber.trim()
+    if (!trimmed) {
+      setError("Enter a patient name, phone, or number")
       return
     }
+
+    setShowDropdown(false)
 
     try {
       setError("")
       setMessage("")
 
-      const response = await fetch(
-        `http://localhost:5000/api/patients/${searchNumber.trim()}`,
-      )
+      const pNumberCandidate = trimmed.split("—")[0].trim().toUpperCase()
 
-      const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(data.message || "Patient not found")
+      try {
+        const data = await patientsApi.getByNumber(pNumberCandidate)
+        if (data.patient) {
+          selectSuggestion(data.patient as Patient)
+          return
+        }
+      } catch {
+        // Fallback to general search below
       }
 
-      setPatient(data.patient)
-      setMessage("Patient found")
+      const currentBranch = getSelectedBranchId()
+      const branchParam =
+        currentBranch && currentBranch !== "ALL" ? currentBranch : undefined
+
+      const searchRes = await patientsApi.search({
+        search: trimmed,
+        branchId: branchParam,
+        limit: 5,
+      })
+
+      if (searchRes.patients && searchRes.patients.length > 0) {
+        selectSuggestion(searchRes.patients[0] as Patient)
+      } else {
+        setPatient(null)
+        setError("Patient not found")
+      }
     } catch (error) {
       setPatient(null)
-
       setError(
         error instanceof Error
           ? error.message
@@ -187,11 +341,27 @@ function DailyOP() {
 
   const toggleTreatment = (id: string) => {
     setSelectedTreatments((current) => {
-      if (current.includes(id)) {
-        return current.filter((item) => item !== id)
+      const isSelected = current.includes(id)
+      const next = isSelected
+        ? current.filter((item) => item !== id)
+        : [...current, id]
+
+      const prevSuggested = current.reduce((sum, itemId) => {
+        const t = treatments.find((tx) => tx.id === itemId)
+        return sum + (t ? Number(t.defaultPrice || 0) : 0)
+      }, 0)
+
+      const nextSuggested = next.reduce((sum, itemId) => {
+        const t = treatments.find((tx) => tx.id === itemId)
+        return sum + (t ? Number(t.defaultPrice || 0) : 0)
+      }, 0)
+
+      // Auto-populate amount if it was empty or was keeping pace with the suggested total
+      if (amount === "" || amount === String(prevSuggested)) {
+        setAmount(next.length > 0 ? String(nextSuggested) : "")
       }
 
-      return [...current, id]
+      return next
     })
   }
 
@@ -201,7 +371,9 @@ function DailyOP() {
       return
     }
 
-    if (!branchId) {
+    const currentBranchId = getRegistrationBranchId()
+
+    if (!currentBranchId) {
       setError(
         "No branch is selected for this login",
       )
@@ -213,8 +385,20 @@ function DailyOP() {
       return
     }
 
-    if (!amount || Number(amount) < 0) {
-      setError("Enter a valid amount")
+    const trimmedAmount = String(amount ?? "").trim()
+    if (trimmedAmount === "") {
+      setError("Enter the actual amount charged (enter 0 for complimentary visits)")
+      return
+    }
+
+    const parsedAmount = Number(trimmedAmount)
+    if (!Number.isFinite(parsedAmount) || parsedAmount < 0) {
+      setError("Enter a valid non-negative amount")
+      return
+    }
+
+    if (parsedAmount > 10000000) {
+      setError("Amount is too large")
       return
     }
 
@@ -223,39 +407,17 @@ function DailyOP() {
       setError("")
       setMessage("")
 
-      const response = await fetch(
-        `http://localhost:5000/api/patients/${patient.patientNumber}/visits`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            patientNumber: patient.patientNumber,
-
-            branchId,
-
-            // IMPORTANT:
-            // Save the date selected in the calendar.
-            visitDate: selectedDate,
-
-            treatments: selectedTreatments,
-
-            // Actual amount charged.
-            amount: Number(amount),
-
-            notes,
-          }),
-        },
-      )
-
-      const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(
-          data.message || "Failed to record patient visit",
-        )
-      }
+      await patientsApi.createVisit(patient.patientNumber, {
+        patientNumber: patient.patientNumber,
+        branchId: currentBranchId,
+        // IMPORTANT:
+        // Save the date selected in the calendar.
+        visitDate: selectedDate,
+        treatments: selectedTreatments,
+        // Actual amount charged.
+        amount: parsedAmount,
+        notes: notes.trim() || undefined,
+      })
 
       setMessage(
         `Visit recorded for ${formatDate(selectedDate)}`,
@@ -384,31 +546,63 @@ function DailyOP() {
       {/* Add Daily Visit */}
       <div className="grid gap-6 xl:grid-cols-[1fr_1.3fr]">
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <div className="mb-5">
-            <h2 className="font-semibold text-slate-900 dark:text-white">
-              Add Patient Visit
-            </h2>
+          <div className="mb-5 flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 className="font-semibold text-slate-900 dark:text-white">
+                Add Patient Visit
+              </h2>
 
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              For returning patients only.
-            </p>
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                For returning patients only.
+              </p>
+            </div>
+
+            {activeBranch?.name && (
+              <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                Recording for: <strong className="text-slate-900 dark:text-white">{activeBranch.name}</strong>
+              </span>
+            )}
           </div>
 
-          {/* Patient Search */}
-          <div className="flex gap-2">
-            <input
-              value={searchNumber}
-              onChange={(e) =>
-                setSearchNumber(e.target.value)
-              }
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  searchPatient()
-                }
-              }}
-              placeholder="Enter P-number e.g. P1"
-              className="min-w-0 flex-1 rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-            />
+          {/* Patient Search with Autocomplete */}
+          <div ref={searchContainerRef} className="relative flex gap-2">
+            <div className="relative min-w-0 flex-1">
+              <input
+                value={searchNumber}
+                onChange={(e) => {
+                  setSearchNumber(e.target.value)
+                  if (!showDropdown && e.target.value.trim()) {
+                    setShowDropdown(true)
+                  }
+                }}
+                onFocus={() => {
+                  if (suggestions.length > 0 && searchNumber.trim()) {
+                    setShowDropdown(true)
+                  }
+                }}
+                onKeyDown={handleKeyDown}
+                placeholder="Search by name, P-number (SP1/PP1/KP1), or phone..."
+                className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+              {isSearching ? (
+                <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                  <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
+                </div>
+              ) : searchNumber ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchNumber("")
+                    setSuggestions([])
+                    setShowDropdown(false)
+                    setPatient(null)
+                  }}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                >
+                  <X size={16} />
+                </button>
+              ) : null}
+            </div>
 
             <button
               type="button"
@@ -417,27 +611,104 @@ function DailyOP() {
             >
               <Search size={20} />
             </button>
+
+            {/* Dropdown Popover */}
+            {showDropdown && (
+              <div className="absolute left-0 right-14 top-full z-50 mt-1.5 max-h-72 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-800">
+                {isSearching && suggestions.length === 0 ? (
+                  <div className="flex items-center gap-2 p-3 text-xs text-slate-500 dark:text-slate-400">
+                    <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
+                    <span>Searching patient database...</span>
+                  </div>
+                ) : searchError ? (
+                  <div className="p-3 text-xs text-rose-600 dark:text-rose-400">
+                    {searchError}
+                  </div>
+                ) : suggestions.length === 0 ? (
+                  <div className="p-3 text-center text-xs text-slate-500 dark:text-slate-400">
+                    No matching patients found for "{searchNumber.trim()}"
+                  </div>
+                ) : (
+                  <ul className="space-y-1">
+                    {suggestions.map((p, idx) => {
+                      const isSelected = idx === selectedIndex
+                      return (
+                        <li
+                          key={p.id}
+                          onClick={() => selectSuggestion(p)}
+                          onMouseEnter={() => setSelectedIndex(idx)}
+                          className={`cursor-pointer rounded-xl p-2.5 transition ${
+                            isSelected
+                              ? "bg-blue-50 text-blue-900 dark:bg-blue-950/60 dark:text-blue-100"
+                              : "hover:bg-slate-50 text-slate-800 dark:hover:bg-slate-700/50 dark:text-slate-200"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                                {p.patientNumber}
+                              </span>
+                              <span className="text-xs font-semibold">
+                                {p.name}
+                              </span>
+                            </div>
+                            {p.registeredBranch?.name && (
+                              <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-700 dark:text-slate-300">
+                                <Building2 className="h-3 w-3" />
+                                {p.registeredBranch.name}
+                              </span>
+                            )}
+                          </div>
+                          <div className="mt-1 flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                            <span>Phone: {p.phone}</span>
+                            <span>•</span>
+                            <span>
+                              {p.age}y / {p.gender}
+                            </span>
+                          </div>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Patient */}
           {patient && (
             <div className="mt-4 rounded-xl bg-slate-50 p-4 dark:bg-slate-800/70">
-              <p className="font-semibold text-slate-900 dark:text-white">
-                {patient.patientNumber} — {patient.name}
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-semibold text-slate-900 dark:text-white">
+                  {patient.patientNumber} — {patient.name}
+                </p>
+
+                {patient.registeredBranch?.name && (
+                  <span className="rounded-full bg-slate-200/80 px-2.5 py-0.5 text-xs font-medium text-slate-700 dark:bg-slate-700 dark:text-slate-300">
+                    Home: {patient.registeredBranch.name}
+                  </span>
+                )}
+              </div>
 
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                Age: {patient.age} • {patient.gender} •{" "}
-                {patient.phone}
+                Age: {patient.age} • {patient.gender} • {patient.phone}
               </p>
             </div>
           )}
 
           {/* Treatments */}
           <div className="mt-5">
-            <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
-              Treatments
-            </label>
+            <div className="mb-2 flex items-center justify-between">
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
+                Treatments
+              </label>
+
+              {selectedTreatments.length > 0 && (
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  {selectedTreatments.length} selected
+                </span>
+              )}
+            </div>
 
             <div className="grid gap-2 sm:grid-cols-2">
               {treatments.map((treatment) => {
@@ -453,13 +724,22 @@ function DailyOP() {
                     onClick={() =>
                       toggleTreatment(treatment.id)
                     }
-                    className={`rounded-xl border px-3 py-3 text-left text-sm transition ${
+                    className={`flex items-center justify-between rounded-xl border px-3.5 py-3 text-left text-sm transition ${
                       selected
                         ? "border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300"
                         : "border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
                     }`}
                   >
-                    {treatment.name}
+                    <span className="font-medium">{treatment.name}</span>
+                    <span
+                      className={`ml-2 text-xs font-semibold ${
+                        selected
+                          ? "text-blue-600 dark:text-blue-300"
+                          : "text-slate-500 dark:text-slate-400"
+                      }`}
+                    >
+                      ₹{Number(treatment.defaultPrice || 0).toFixed(0)}
+                    </span>
                   </button>
                 )
               })}
@@ -468,9 +748,17 @@ function DailyOP() {
 
           {/* Amount */}
           <div className="mt-5">
-            <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
-              Actual Amount Charged
-            </label>
+            <div className="mb-2 flex items-center justify-between">
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
+                Actual Amount Charged
+              </label>
+
+              {selectedTreatments.length > 0 && (
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  Catalog total: <strong className="font-semibold text-slate-800 dark:text-slate-200">₹{suggestedTotal.toFixed(2)}</strong>
+                </span>
+              )}
+            </div>
 
             <div className="relative">
               <IndianRupee
@@ -481,18 +769,31 @@ function DailyOP() {
               <input
                 type="number"
                 min="0"
+                step="any"
                 value={amount}
                 onChange={(e) =>
                   setAmount(e.target.value)
                 }
-                placeholder="Enter amount"
+                placeholder="Enter actual amount charged"
                 className="w-full rounded-xl border border-slate-200 py-3 pl-9 pr-4 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               />
             </div>
 
-            <p className="mt-1 text-xs text-slate-500">
-              Enter the actual amount charged to this patient.
-            </p>
+            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1 text-xs text-slate-500">
+              <p>
+                Enter actual fee collected (enter 0 for package or complimentary visits).
+              </p>
+
+              {selectedTreatments.length > 0 && amount !== String(suggestedTotal) && (
+                <button
+                  type="button"
+                  onClick={() => setAmount(String(suggestedTotal))}
+                  className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+                >
+                  Use catalog total (₹{suggestedTotal})
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Notes */}
@@ -585,10 +886,18 @@ function DailyOP() {
                   >
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <div>
-                        <p className="font-semibold text-slate-900 dark:text-white">
-                          {visit.patient.patientNumber} —{" "}
-                          {visit.patient.name}
-                        </p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-semibold text-slate-900 dark:text-white">
+                            {visit.patient.patientNumber} —{" "}
+                            {visit.patient.name}
+                          </p>
+
+                          {visit.branch?.name && (
+                            <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-medium text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
+                              {visit.branch.name}
+                            </span>
+                          )}
+                        </div>
 
                         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                           {visit.patient.phone}

@@ -1,6 +1,7 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import type { FormEvent } from "react"
-import { useNavigate } from "react-router-dom"
+import { useNavigate, useLocation } from "react-router-dom"
+import { authApi, branchesApi, setAuthData, type Branch } from "../../lib/api"
 
 import {
   ArrowRight,
@@ -17,26 +18,6 @@ type Role =
   | "BRANCH_DOCTOR"
   | "STAFF_LEADER"
 
-const API_BASE_URL = "http://localhost:5000"
-
-const branches = [
-  {
-    code: "SIM",
-    name: "Simhachalam",
-    type: "Main Branch",
-  },
-  {
-    code: "PRA",
-    name: "Prahaladhapuram",
-    type: "Branch",
-  },
-  {
-    code: "KOT",
-    name: "Kothapalem",
-    type: "Branch",
-  },
-]
-
 const roles = [
   {
     value: "BRANCH_DOCTOR" as Role,
@@ -52,6 +33,11 @@ const roles = [
 
 function Login() {
   const navigate = useNavigate()
+  const location = useLocation()
+
+  const [branches, setBranches] = useState<Branch[]>([])
+  const [branchesLoading, setBranchesLoading] = useState(true)
+  const [branchesError, setBranchesError] = useState("")
 
   const [branch, setBranch] = useState("SIM")
   const [role, setRole] =
@@ -63,6 +49,41 @@ function Login() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
 
+  useEffect(() => {
+    let isMounted = true
+
+    const fetchBranches = async () => {
+      try {
+        setBranchesLoading(true)
+        setBranchesError("")
+        const res = await branchesApi.getAll()
+        if (isMounted && res.success && Array.isArray(res.branches)) {
+          setBranches(res.branches)
+          if (res.branches.length > 0) {
+            const defaultBranch =
+              res.branches.find((b) => b.branchCode.toUpperCase() === "SIM") ||
+              res.branches[0]
+            setBranch(defaultBranch.branchCode)
+          }
+        }
+      } catch (err) {
+        console.error("Failed to fetch branches for login:", err)
+        if (isMounted) {
+          setBranchesError("Unable to connect to clinic branches")
+        }
+      } finally {
+        if (isMounted) {
+          setBranchesLoading(false)
+        }
+      }
+    }
+
+    fetchBranches()
+    return () => {
+      isMounted = false
+    }
+  }, [])
+
   const handleLogin = async (
     event: FormEvent,
   ) => {
@@ -72,29 +93,7 @@ function Login() {
     setLoading(true)
 
     try {
-      const response = await fetch(
-        `${API_BASE_URL}/api/auth/login`,
-        {
-          method: "POST",
-
-          headers: {
-            "Content-Type": "application/json",
-          },
-
-          body: JSON.stringify({
-            username: username.trim(),
-            password,
-          }),
-        },
-      )
-
-      const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(
-          data.message || "Login failed",
-        )
-      }
+      const data = await authApi.login(username.trim(), password)
 
       /*
        * Check selected role.
@@ -124,43 +123,68 @@ function Login() {
       /*
        * Save authentication information.
        */
-      localStorage.setItem(
-        "saadhana_token",
-        data.token,
-      )
+      setAuthData(data.token, data.user)
 
-      localStorage.setItem(
-        "saadhana_user",
-        JSON.stringify(data.user),
-      )
+      /*
+       * Initialize active branch according to authenticated role.
+       */
+      if (data.user.role === "MASTER_DOCTOR") {
+        localStorage.setItem("saadhana_selected_branch", "ALL")
+      } else {
+        const assignedBranchId =
+          data.user.branchId || data.user.branch?.id || ""
+        if (assignedBranchId) {
+          localStorage.setItem("saadhana_selected_branch", assignedBranchId)
+        }
+      }
 
-      navigate("/dashboard")
+      window.dispatchEvent(new Event("saadhana_branch_changed"))
+
+      /*
+       * Redirect to original protected destination if available.
+       */
+      const fromPath = (location.state as any)?.from
+      const defaultPath =
+        data.user.role === "STAFF_LEADER"
+          ? "/clinic/patients"
+          : "/dashboard"
+
+      const targetPath =
+        fromPath && fromPath !== "/login" && fromPath !== "/"
+          ? fromPath
+          : defaultPath
+
+      navigate(targetPath, { replace: true })
     } catch (err) {
       console.error("Login error:", err)
 
-      if (
-        err instanceof TypeError &&
-        err.message === "Failed to fetch"
-      ) {
-        setError(
-          "Cannot connect to the clinic server. Please make sure the backend is running on port 5000.",
-        )
-      } else {
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Login failed. Please try again.",
-        )
-      }
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Login failed. Please try again.",
+      )
     } finally {
       setLoading(false)
     }
   }
 
-  const handleMasterLogin = () => {
-    setRole("MASTER_DOCTOR")
-    setBranch("")
+  const selectRole = (newRole: Role) => {
+    setRole(newRole)
     setError("")
+    if (newRole !== "MASTER_DOCTOR") {
+      if (!branch && branches.length > 0) {
+        const defaultBranch =
+          branches.find((b) => b.branchCode.toUpperCase() === "SIM") ||
+          branches[0]
+        setBranch(defaultBranch.branchCode)
+      }
+    } else {
+      setBranch("")
+    }
+  }
+
+  const handleMasterLogin = () => {
+    selectRole("MASTER_DOCTOR")
   }
 
   return (
@@ -312,34 +336,42 @@ function Login() {
                       Select Branch
                     </label>
 
-                    <div className="grid grid-cols-3 gap-2">
+                    {branchesLoading ? (
+                      <div className="flex items-center justify-center rounded-xl border border-white/10 bg-white/[0.02] p-4 text-xs text-slate-400">
+                        Loading clinic branches...
+                      </div>
+                    ) : branchesError && branches.length === 0 ? (
+                      <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-xs text-red-300">
+                        {branchesError}
+                      </div>
+                    ) : (
+                      <div className={`grid gap-2 ${branches.length > 3 ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-3"}`}>
+                        {branches.map((item) => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() =>
+                              setBranch(item.branchCode)
+                            }
+                            className={`rounded-xl border px-2 py-3 text-center transition ${
+                              branch === item.branchCode
+                                ? "border-blue-500 bg-blue-500/10 text-white"
+                                : "border-white/10 bg-white/[0.02] text-slate-400 hover:border-white/20"
+                            }`}
+                          >
+                            <Building2 className="mx-auto mb-1 h-4 w-4" />
 
-                      {branches.map((item) => (
-                        <button
-                          key={item.code}
-                          type="button"
-                          onClick={() =>
-                            setBranch(item.code)
-                          }
-                          className={`rounded-xl border px-2 py-3 text-center transition ${
-                            branch === item.code
-                              ? "border-blue-500 bg-blue-500/10 text-white"
-                              : "border-white/10 bg-white/[0.02] text-slate-400 hover:border-white/20"
-                          }`}
-                        >
-                          <Building2 className="mx-auto mb-1 h-4 w-4" />
+                            <span className="block truncate text-xs font-semibold">
+                              {item.name}
+                            </span>
 
-                          <span className="block text-xs font-semibold">
-                            {item.name}
-                          </span>
-
-                          <span className="mt-1 block text-[10px] text-slate-500">
-                            {item.type}
-                          </span>
-                        </button>
-                      ))}
-
-                    </div>
+                            <span className="mt-1 block text-[10px] text-slate-500">
+                              {item.branchCode === "SIM" ? "Main Branch" : "Branch"}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
 
                   </div>
 
@@ -360,7 +392,7 @@ function Login() {
                             key={item.value}
                             type="button"
                             onClick={() =>
-                              setRole(item.value)
+                              selectRole(item.value)
                             }
                             className={`flex items-center gap-2 rounded-xl border p-3 text-left transition ${
                               role === item.value

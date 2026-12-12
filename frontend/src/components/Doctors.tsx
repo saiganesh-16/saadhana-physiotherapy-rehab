@@ -1,201 +1,128 @@
+import { useState } from "react"
 import { motion } from "framer-motion"
-import {
-  Award,
-  BriefcaseMedical,
-  CheckCircle2,
-  GraduationCap,
-  Home,
-  ShieldCheck,
-  Stethoscope,
-  Users,
-} from "lucide-react"
+import { Award, BadgeCheck, MapPin, Stethoscope, UserCheck } from "lucide-react"
+import { DEFAULT_WEBSITE_CMS, type CmsDoctorItem } from "../lib/cmsDefaultData"
+import AnimatedDoctorAvatar from "./public/AnimatedDoctorAvatar"
+import Tilt3DCard from "./public/Tilt3DCard"
 
-function Doctors() {
-  const doctors = [
-    {
-      name: "Dr. Rama Krishna Barre",
-      qualification: "BPT, MIAP, CLT (USA)",
-      registration: "Regd. No. L-50744",
-      role: "Physiotherapy Care",
-      description:
-        "Provides physiotherapy care and rehabilitation support with a patient-focused approach.",
-    },
-    {
-      name: "Dr. Ravi Teja Barre",
-      qualification: "B.P.T",
-      registration: "",
-      role: "Sports Physiotherapist",
-      description:
-        "Provides physiotherapy and sports rehabilitation support with a focus on movement and recovery.",
-    },
-    {
-      name: "Dr. Dinesh",
-      qualification: "Physiotherapy",
-      registration: "",
-      role: "Clinical Team",
-      description:
-        "Part of the Saadhana clinical team supporting patients through physiotherapy care and rehabilitation.",
-    },
-  ]
+interface DoctorsProps {
+  doctors?: CmsDoctorItem[]
+}
 
-  const teamHighlights = [
-    {
-      icon: Users,
-      title: "Experienced Team",
-      text: "A team of experienced staff supporting daily clinic operations and patient care.",
-    },
-    {
-      icon: Home,
-      title: "Home Visits",
-      text: "Home inspection and treatment are available for patients who require care at home.",
-    },
-    {
-      icon: ShieldCheck,
-      title: "Patient-Focused Care",
-      text: "Treatment and rehabilitation guidance can be tailored to individual requirements.",
-    },
-  ]
+function Doctors({ doctors = DEFAULT_WEBSITE_CMS.doctors }: DoctorsProps) {
+  const [brokenPhotos, setBrokenPhotos] = useState<Record<string, boolean>>({})
 
   return (
-    <section
-      id="doctors"
-      className="relative overflow-hidden bg-slate-50 py-14 sm:py-16 lg:py-20"
-    >
-      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-
-        {/* Heading */}
+    <section id="doctors" className="relative px-4 py-14 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl">
+        {/* Section Header */}
         <motion.div
-          initial={{ opacity: 0, y: 25 }}
+          initial={{ opacity: 0, y: 18 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.6 }}
-          className="mx-auto max-w-3xl text-center"
+          transition={{ duration: 0.4 }}
+          className="mb-10 max-w-3xl space-y-2.5"
         >
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-100 text-blue-700">
-            <Stethoscope className="h-7 w-7" />
+          <div className="inline-flex items-center gap-2 rounded-full border border-blue-200/80 bg-white/95 px-3.5 py-1 text-xs font-semibold text-[#1D4ED8] shadow-sm dark:border-sky-400/30 dark:bg-slate-900/95 dark:text-sky-400">
+            <UserCheck className="h-3.5 w-3.5" />
+            <span>Our Clinical Team</span>
           </div>
-
-          <p className="mt-6 text-sm font-semibold uppercase tracking-[0.2em] text-blue-600">
-            Our Clinical Team
-          </p>
-
-          <h2 className="mt-3 text-3xl font-bold tracking-tight text-blue-950 sm:text-4xl lg:text-5xl">
-            Meet the people behind your care
+          <h2 className="text-3xl font-bold tracking-tight text-[#0F172A] sm:text-4xl dark:text-white">
+            Experienced physiotherapists dedicated to attentive recovery
           </h2>
-
-          <p className="mt-5 text-base leading-7 text-slate-600 sm:text-lg">
-            Our clinical team works alongside patients throughout their
-            physiotherapy and rehabilitation journey.
+          <p className="text-base text-[#475569] dark:text-[#DCEBFF]">
+            Personal assessment, clear treatment communication, and consistent follow-up across all Saadhana clinic branches.
           </p>
         </motion.div>
 
-        {/* Doctor cards */}
-        <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {doctors.map((doctor, index) => (
-            <motion.article
-              key={doctor.name}
-              initial={{ opacity: 0, y: 25 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.15 }}
-              transition={{
-                duration: 0.55,
-                delay: index * 0.08,
-              }}
-              className="group overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl hover:shadow-blue-950/5"
-            >
-              {/* Profile visual */}
-              <div className="relative flex h-64 items-center justify-center overflow-hidden bg-gradient-to-br from-blue-950 via-blue-900 to-indigo-800">
-                <div className="absolute -right-16 -top-16 h-48 w-48 rounded-full border border-white/10" />
-                <div className="absolute -bottom-20 -left-16 h-56 w-56 rounded-full border border-white/10" />
+        {/* Doctor 3D Cards */}
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {doctors.map((doctor, idx) => {
+            const hasPhoto =
+              Boolean(doctor.photoUrl?.trim()) && !brokenPhotos[doctor.id]
 
-                <div className="relative flex h-28 w-28 items-center justify-center rounded-full border border-white/20 bg-white/10 shadow-2xl backdrop-blur-sm transition duration-500 group-hover:scale-105">
-                  <Stethoscope className="h-12 w-12 text-white" />
-                </div>
-
-                <div className="absolute left-5 top-5 rounded-full border border-white/10 bg-white/10 px-3 py-1.5 text-xs font-medium text-blue-100 backdrop-blur-sm">
-                  Saadhana Clinic
-                </div>
-              </div>
-
-              {/* Details */}
-              <div className="p-6">
-                <p className="text-xs font-semibold uppercase tracking-[0.15em] text-blue-600">
-                  {doctor.role}
-                </p>
-
-                <h3 className="mt-2 text-xl font-bold text-blue-950">
-                  {doctor.name}
-                </h3>
-
-                <div className="mt-4 space-y-2">
-                  <div className="flex items-start gap-2 text-sm text-slate-600">
-                    <GraduationCap className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
-                    <span>{doctor.qualification}</span>
-                  </div>
-
-                  {doctor.registration && (
-                    <div className="flex items-start gap-2 text-sm text-slate-600">
-                      <Award className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
-                      <span>{doctor.registration}</span>
-                    </div>
-                  )}
-                </div>
-
-                <p className="mt-5 text-sm leading-6 text-slate-600">
-                  {doctor.description}
-                </p>
-
-                <div className="mt-5 flex items-center gap-2 border-t border-slate-100 pt-4 text-xs font-medium text-slate-500">
-                  <CheckCircle2 className="h-4 w-4 text-blue-600" />
-                  Professional physiotherapy care
-                </div>
-              </div>
-            </motion.article>
-          ))}
-        </div>
-
-        {/* Team highlights */}
-        <motion.div
-          initial={{ opacity: 0, y: 25 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.6 }}
-          className="mt-10 rounded-[2rem] bg-blue-950 p-6 sm:p-8 lg:p-10"
-        >
-          <div className="grid gap-6 lg:grid-cols-3">
-            {teamHighlights.map((item) => {
-              const Icon = item.icon
-
-              return (
-                <div
-                  key={item.title}
-                  className="rounded-2xl border border-white/10 bg-white/10 p-5 backdrop-blur-sm"
+            return (
+              <motion.div
+                key={doctor.id}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.15 }}
+                transition={{ duration: 0.36, delay: idx * 0.05 }}
+              >
+                <Tilt3DCard
+                  maxTilt={6}
+                  liftY={-6}
+                  className="group rounded-3xl border border-slate-200/85 bg-white/95 p-6 shadow-sm transition-colors hover:border-blue-300 dark:border-sky-400/25 dark:bg-slate-900/95 dark:hover:border-sky-400/50"
                 >
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10">
-                    <Icon className="h-5 w-5 text-blue-200" />
-                  </div>
+                  <article className="flex h-full flex-col justify-between">
+                    <div>
+                      <div className="mb-5 flex items-center gap-4">
+                        {hasPhoto ? (
+                          <div className="relative h-16 w-16 shrink-0">
+                            <div className="h-full w-full overflow-hidden rounded-2xl border border-blue-200/90 shadow-sm dark:border-sky-400/35">
+                              <img
+                                src={doctor.photoUrl}
+                                alt={doctor.name}
+                                loading="lazy"
+                                decoding="async"
+                                onError={() =>
+                                  setBrokenPhotos((prev) => ({
+                                    ...prev,
+                                    [doctor.id]: true,
+                                  }))
+                                }
+                                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                              />
+                            </div>
+                            <span
+                              title="Verified Clinician"
+                              className="absolute -right-1.5 -bottom-1.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-[#1D4ED8] text-white shadow-sm dark:border-slate-900 dark:bg-sky-400 dark:text-slate-950"
+                            >
+                              <BadgeCheck className="h-3.5 w-3.5" />
+                            </span>
+                          </div>
+                        ) : (
+                          <AnimatedDoctorAvatar
+                            name={doctor.name}
+                            variantIndex={idx}
+                          />
+                        )}
 
-                  <h3 className="mt-5 font-bold text-white">
-                    {item.title}
-                  </h3>
+                        <div>
+                          <h3 className="text-lg font-bold text-[#0F172A] sm:text-xl dark:text-white">
+                            {doctor.name}
+                          </h3>
+                          <p className="mt-0.5 text-xs font-semibold text-[#1D4ED8] dark:text-sky-400">
+                            {doctor.qualification}
+                          </p>
+                        </div>
+                      </div>
 
-                  <p className="mt-2 text-sm leading-6 text-blue-100">
-                    {item.text}
-                  </p>
-                </div>
-              )
-            })}
-          </div>
-        </motion.div>
+                      <div className="mb-3.5 inline-flex items-center gap-1.5 rounded-full border border-blue-200/80 bg-blue-50/85 px-3 py-1 text-xs font-semibold text-[#0284C7] dark:border-sky-400/30 dark:bg-sky-500/15 dark:text-sky-300">
+                        <Stethoscope className="h-3.5 w-3.5" />
+                        <span>{doctor.specialization}</span>
+                      </div>
 
-        {/* Team count */}
-        <div className="mt-8 flex items-center justify-center gap-3 text-center">
-          <BriefcaseMedical className="h-5 w-5 text-blue-600" />
+                      <p className="text-sm leading-relaxed text-[#475569] dark:text-[#DCEBFF]">
+                        {doctor.bio}
+                      </p>
+                    </div>
 
-          <p className="text-sm text-slate-600">
-            Supported by an experienced team of{" "}
-            <span className="font-bold text-blue-950">10+ staff members</span>
-          </p>
+                    <div className="mt-5 space-y-2 border-t border-slate-200/80 pt-4 text-xs font-medium text-[#475569] dark:border-sky-400/20 dark:text-[#DCEBFF]">
+                      <div className="flex items-center gap-2">
+                        <Award className="h-4 w-4 shrink-0 text-[#1D4ED8] dark:text-sky-400" />
+                        <span>{doctor.experience}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <MapPin className="h-4 w-4 shrink-0 text-[#1D4ED8] dark:text-sky-400" />
+                        <span>{doctor.branchLabel}</span>
+                      </div>
+                    </div>
+                  </article>
+                </Tilt3DCard>
+              </motion.div>
+            )
+          })}
         </div>
       </div>
     </section>
